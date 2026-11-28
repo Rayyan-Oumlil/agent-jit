@@ -15,7 +15,7 @@ from agent_jit.router import Route, route
 from agent_jit.runtime import execute, synthetic_history
 from agent_jit.slicer import slice_trace
 from agent_jit.store import TraceStore
-from agent_jit.tools import Agent, LLMClient, ToolCaller
+from agent_jit.tools import Agent, LLMClient, ToolCaller, schema_hash
 from agent_jit.tracer import RecordingLLM, RecordingTools
 
 SuccessCheck = Callable[[Trace], bool]
@@ -119,7 +119,8 @@ class Wrapped:
         except OutcomeUnknown:
             self._save(Trace(run_id, request, recorder.steps, "", llm.tokens, None))
             raise
-        trace = Trace(run_id, request, recorder.steps, answer, llm.tokens, None)
+        schemas = {t: schema_hash(self._tools.spec(t)) for t in {s.tool for s in recorder.steps}}
+        trace = Trace(run_id, request, recorder.steps, answer, llm.tokens, None, schemas)
         success = self._success_check(trace) if self._success_check is not None else None
         trace = replace(trace, success=success)
         if self._save(trace) and success:

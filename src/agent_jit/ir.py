@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 Effect = Literal["read", "write", "irreversible"]
@@ -61,3 +61,4 @@ class Trace:
     answer: str
     tokens: int
     success: bool | None
+    schemas: Mapping[str, str] = field(default_factory=dict)

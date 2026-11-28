@@ -51,6 +51,7 @@ def _to_json(trace: Trace) -> str:
             "answer": trace.answer,
             "tokens": trace.tokens,
             "success": trace.success,
+            "schemas": dict(trace.schemas),
         }
     )
 
@@ -61,7 +62,15 @@ def _from_json(body: str) -> Trace:
         TraceStep(s["index"], s["tool"], s["args"], s["result"], s["effect"], s["ok"])
         for s in d["steps"]
     )
-    return Trace(d["run_id"], d["request"], steps, d["answer"], d["tokens"], d["success"])
+    return Trace(
+        d["run_id"],
+        d["request"],
+        steps,
+        d["answer"],
+        d["tokens"],
+        d["success"],
+        d.get("schemas", {}),
+    )
 
 
 class TraceStore:

@@ -12,8 +12,8 @@ import builtins
 import keyword
 import math
 import re
-from collections.abc import Awaitable, Callable, Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from agent_jit.guards import Guard, synthesize
@@ -27,6 +27,7 @@ from agent_jit.provenance import (
     extract,
 )
 from agent_jit.slicer import slice_trace
+from agent_jit.tools import ToolSpec, schema_hash
 
 RESERVED_NAMES = frozenset({"ctx", "GUARDS", "Guard", "str", "run"})
 _LOCAL_NAME = re.compile(r"s[0-9]+")
@@ -41,6 +42,7 @@ class CompiledSkill:
     tools: tuple[str, ...]
     has_template: bool
     example_request: str
+    schema_hashes: Mapping[str, str] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------- validation
@@ -225,7 +227,12 @@ def _return_line(segments: list[str | _Piece] | None) -> str:
 # --------------------------------------------------------------------------- public API
 
 
-def compile_skill(traces: Sequence[Trace], name: str, min_support: int = 2) -> CompiledSkill:
+def compile_skill(
+    traces: Sequence[Trace],
+    name: str,
+    min_support: int = 2,
+    specs: Sequence[ToolSpec] = (),
+) -> CompiledSkill:
     """Compile ``traces`` of one request type into a skill, or raise ``Refusal`` saying why."""
     _check_traces(traces, name, min_support)
     sliced = [slice_trace(t) for t in traces]
@@ -241,9 +248,13 @@ def compile_skill(traces: Sequence[Trace], name: str, min_support: int = 2) -> C
     segments = _build_template(sliced, bindings)
     signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
     body = [*_step_lines(bindings), _return_line(segments)]
+    by_name = {s.name: s for s in specs}
+    used = tuple(dict.fromkeys(step.tool for step in sliced[0].steps))
+    hashes = {t: schema_hash(by_name[t]) for t in used if t in by_name}
     source = (
         "from agent_jit.guards import Guard\n\n"
         + _guards_source(guards)
+        + f"\n\nSCHEMA_HASHES = {_literal(hashes)}"
         + f"\n\n\nasync def run({signature}):\n"
         + "\n".join(body)
         + "\n"
@@ -259,6 +270,7 @@ def compile_skill(traces: Sequence[Trace], name: str, min_support: int = 2) -> C
         tools=tuple(s.tool for s in sliced[0].steps),
         has_template=segments is not None,
         example_request=traces[0].request,
+        schema_hashes=hashes,
     )
 
 
@@ -360,8 +372,11 @@ def validate_source(source: str) -> None:
             if not ok:
                 raise ValueError("this import is not allowed")
         elif isinstance(node, ast.Assign):
-            if [getattr(t, "id", None) for t in node.targets] != ["GUARDS"]:
-                raise ValueError("only GUARDS may be assigned at module level")
+            if [getattr(t, "id", None) for t in node.targets] not in (
+                ["GUARDS"],
+                ["SCHEMA_HASHES"],
+            ):
+                raise ValueError("only GUARDS and SCHEMA_HASHES may be assigned at module level")
             _check_expr(node.value, {"Guard"})
         elif isinstance(node, ast.AsyncFunctionDef) and node.name == "run":
             functions += 1
@@ -370,6 +385,14 @@ def validate_source(source: str) -> None:
             raise ValueError(f"{type(node).__name__} is not allowed at module level")
     if functions != 1:
         raise ValueError("exactly one run function is required")
+
+
+def skill_is_current(skill: CompiledSkill, specs: Sequence[ToolSpec]) -> bool:
+    """True when every tool the skill uses still has the schema it was compiled against."""
+    current = {s.name: schema_hash(s) for s in specs}
+    return bool(skill.schema_hashes) and all(
+        skill.schema_hashes.get(tool) == current.get(tool) for tool in skill.tools
+    )
 
 
 def load_skill(skill: CompiledSkill) -> Callable[..., Awaitable[str | None]]:

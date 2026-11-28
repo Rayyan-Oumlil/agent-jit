@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -15,6 +17,21 @@ class ToolSpec:
     schema: Mapping[str, Any]
     effect: Effect = "write"
     idempotency_param: str | None = None
+
+
+def schema_hash(spec: ToolSpec) -> str:
+    """A short fingerprint of everything about a tool that a compiled skill depends on."""
+    body = json.dumps(
+        {
+            "name": spec.name,
+            "schema": spec.schema,
+            "effect": spec.effect,
+            "idempotency_param": spec.idempotency_param,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
 
 
 class ToolCaller(Protocol):
