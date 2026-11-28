@@ -140,6 +140,22 @@ def strict_eq(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
+def _inside_a_number(request: str, start: int, end: int, needle: str) -> bool:
+    """True when digits of ``needle`` are only part of a bigger number: a sign in front, or a
+    decimal or group separator joining it to more digits."""
+    if needle[0].isdigit() and start > 0:
+        before = request[start - 1]
+        if before in "+-":
+            return True
+        if before in ".," and start > 1 and request[start - 2].isdigit():
+            return True
+    if needle[-1].isdigit() and end < len(request):
+        after = request[end]
+        if after in ".," and end + 1 < len(request) and request[end + 1].isdigit():
+            return True
+    return False
+
+
 def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
     """First occurrence of ``needle`` bounded by non-alphanumerics; returns the request's text."""
     if len(needle) < MIN_REQUEST_MATCH:
@@ -154,7 +170,7 @@ def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
         end = start + len(needle)
         left_ok = start == 0 or not request[start - 1].isalnum()
         right_ok = end == len(request) or not request[end].isalnum()
-        if left_ok and right_ok:
+        if left_ok and right_ok and not _inside_a_number(request, start, end, needle):
             return request[start:end]
         start = haystack.find(needle, start + 1)
     return None

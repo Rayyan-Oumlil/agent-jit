@@ -20,6 +20,7 @@ from agent_jit.provenance import Param, find_in_request
 from agent_jit.tools import LLMClient
 
 _INTEGER = re.compile(r"-?[0-9]+")
+_DECIMAL = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 _CASE_CHANGING = frozenset({"lower", "upper"})
 
 
@@ -56,12 +57,8 @@ def _number_text(value: Any, kind: str) -> tuple[Any, str] | None:
     if isinstance(value, int | float):
         number = float(value)
         return (number, repr(value)) if math.isfinite(number) else None
-    if isinstance(value, str):
-        try:
-            number = float(value)
-        except ValueError:
-            return None
-        return (number, value) if math.isfinite(number) else None
+    if isinstance(value, str) and _DECIMAL.fullmatch(value):
+        return float(value), value
     return None
 
 

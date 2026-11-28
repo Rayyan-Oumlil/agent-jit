@@ -142,3 +142,49 @@ async def test_skill_without_parameters_routes_with_empty_params() -> None:
     skill = compile_skill([trace("a"), trace("b")], "restart")
     llm = FixedLLM('{"skill": "restart", "params": {}}')
     assert (await route(llm, "Restart maintenance", [skill]))[0] == Route(skill, {})
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "Refund order -9001",
+        "Refund order +9001",
+        "Refund order 9001.50",
+        "Refund order 9001,50",
+        "Refund order 1.9001",
+        "Refund order 1,9001",
+    ],
+)
+async def test_digits_that_are_part_of_a_bigger_number_are_not_a_match(
+    skill: CompiledSkill, request_text: str
+) -> None:
+    llm = FixedLLM('{"skill": "refund", "params": {"order_id": "9001"}}')
+    assert (await route(llm, request_text, [skill]))[0] is None
+
+
+@pytest.mark.parametrize(
+    "request_text", ["Refund order 9001.", "Refund order 9001, please", "(9001)"]
+)
+async def test_digits_followed_by_sentence_punctuation_still_match(
+    skill: CompiledSkill, request_text: str
+) -> None:
+    llm = FixedLLM('{"skill": "refund", "params": {"order_id": "9001"}}')
+    assert (await route(llm, request_text, [skill]))[0] == Route(skill, {"order_id": "9001"})
+
+
+async def test_float_strings_must_be_plain_decimals() -> None:
+    def trace(amount: float, shown: str) -> Trace:
+        return make_trace(
+            f"pay {shown} now",
+            ("pay", {"amount": amount}, {"ok": True}, "write"),
+            answer="Done.",
+            run_id=shown,
+        )
+
+    skill = compile_skill([trace(12.5, "12.5"), trace(7.25, "7.25")], "pay")
+    assert skill.params[0].kind == "float"
+    ok = FixedLLM('{"skill": "pay", "params": {"amount": "30.5"}}')
+    assert (await route(ok, "pay 30.5 now", [skill]))[0] == Route(skill, {"amount": 30.5})
+    for bad in ('"3_0.5"', '"3e1"', '"30.5 "', '"inf"'):
+        llm = FixedLLM('{"skill": "pay", "params": {"amount": ' + bad + "}}")
+        assert (await route(llm, "pay 3_0.5 3e1 30.5 inf now", [skill]))[0] is None
