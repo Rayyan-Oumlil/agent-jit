@@ -1,0 +1,115 @@
+"""Pick a compiled skill for a request with one LLM call, and distrust the answer.
+
+The model may only choose a skill and copy parameter values out of the request. Anything else,
+including a value that does not literally appear in the request, means "no route" and the plain
+agent runs.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from agent_jit.compiler import CompiledSkill
+from agent_jit.ir import Message
+from agent_jit.provenance import Param, find_in_request
+from agent_jit.tools import LLMClient
+
+_INTEGER = re.compile(r"-?[0-9]+")
+_CASE_CHANGING = frozenset({"lower", "upper"})
+
+
+@dataclass(frozen=True)
+class Route:
+    skill: CompiledSkill
+    params: Mapping[str, Any]
+
+
+def _prompt(request: str, skills: Sequence[CompiledSkill]) -> str:
+    lines = [
+        "You route a user request to a saved skill, or to none.",
+        'Reply with JSON only: {"skill": "<name>" or null, "params": {"<name>": <value>}}.',
+        "Use null when no skill clearly fits. Copy parameter values exactly from the request.",
+        "Skills:",
+    ]
+    for skill in skills:
+        params = ", ".join(f"{p.name} ({p.kind})" for p in skill.params) or "none"
+        lines.append(f"- {skill.name}: e.g. {skill.example_request!r}; parameters: {params}")
+    lines.append(f"Request: {request}")
+    return "\n".join(lines)
+
+
+def _number_text(value: Any, kind: str) -> tuple[Any, str] | None:
+    """Normalize an int or float parameter; returns (value, text it should appear as)."""
+    if isinstance(value, bool):
+        return None
+    if kind == "int":
+        if isinstance(value, int):
+            return value, str(value)
+        if isinstance(value, str) and _INTEGER.fullmatch(value):
+            return int(value), value
+        return None
+    if isinstance(value, int | float):
+        number = float(value)
+        return (number, repr(value)) if math.isfinite(number) else None
+    if isinstance(value, str):
+        try:
+            number = float(value)
+        except ValueError:
+            return None
+        return (number, value) if math.isfinite(number) else None
+    return None
+
+
+def _validate(param: Param, value: Any, request: str) -> tuple[bool, Any]:
+    if param.kind == "str":
+        if not isinstance(value, str):
+            return False, None
+        normalized, text = value, value
+    else:
+        parsed = _number_text(value, param.kind)
+        if parsed is None:
+            return False, None
+        normalized, text = parsed
+    found = find_in_request(request, text, param.transform in _CASE_CHANGING)
+    return (found is not None), normalized
+
+
+def _parse(content: str) -> tuple[str, dict[str, Any]] | None:
+    try:
+        reply = json.loads(content)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(reply, dict):
+        return None
+    name, params = reply.get("skill"), reply.get("params")
+    if not isinstance(name, str) or not isinstance(params, dict):
+        return None
+    return name, params
+
+
+async def route(
+    llm: LLMClient, request: str, skills: Sequence[CompiledSkill]
+) -> tuple[Route | None, int]:
+    """Ask the model for a skill; returns the validated route (or None) and the tokens spent."""
+    if not skills:
+        return None, 0
+    reply = await llm.complete([Message("user", _prompt(request, skills))], [])
+    parsed = _parse(reply.content)
+    if parsed is None:
+        return None, reply.tokens
+    name, given = parsed
+    skill = next((s for s in skills if s.name == name), None)
+    if skill is None or set(given) != {p.name for p in skill.params}:
+        return None, reply.tokens
+    checked: dict[str, Any] = {}
+    for param in skill.params:
+        ok, normalized = _validate(param, given[param.name], request)
+        if not ok:
+            return None, reply.tokens
+        checked[param.name] = normalized
+    return Route(skill, checked), reply.tokens

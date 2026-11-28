@@ -140,13 +140,15 @@ def strict_eq(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
-def _find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
+def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
     """First occurrence of ``needle`` bounded by non-alphanumerics; returns the request's text."""
     if len(needle) < MIN_REQUEST_MATCH:
         return None
     haystack = request.lower() if ignore_case else request
     if len(haystack) != len(request):
         return None
+    if ignore_case:
+        needle = needle.lower()
     start = haystack.find(needle)
     while start != -1:
         end = start + len(needle)
@@ -204,7 +206,7 @@ def _bind_request(
         texts: list[str] = []
         for trace, value in zip(traces, values, strict=True):
             needle = next(n for t, _, n, _ in _request_options(value) if t == transform)
-            found = _find_in_request(trace.request, needle, ignore_case)
+            found = find_in_request(trace.request, needle, ignore_case)
             if found is None:
                 break
             texts.append(found)
