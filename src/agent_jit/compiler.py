@@ -248,7 +248,10 @@ def compile_skill(traces: Sequence[Trace], name: str, min_support: int = 2) -> C
         + "\n".join(body)
         + "\n"
     )
-    validate_source(source)
+    try:
+        validate_source(source)
+    except (ValueError, SyntaxError) as exc:
+        raise Refusal(f"generated source was rejected by validation: {exc}") from exc
     return CompiledSkill(
         name=name,
         params=params,
@@ -282,6 +285,16 @@ def _check_expr(node: ast.AST, names: set[str]) -> None:
             if entry is None:
                 raise ValueError("dict unpacking is not allowed")
             _check_expr(entry, names)
+    elif isinstance(node, ast.UnaryOp):
+        operand = node.operand
+        negative_number = (
+            isinstance(node.op, ast.USub)
+            and isinstance(operand, ast.Constant)
+            and isinstance(operand.value, int | float)
+            and not isinstance(operand.value, bool)
+        )
+        if not negative_number:
+            raise ValueError("this unary operation is not allowed")
     elif isinstance(node, ast.BinOp):
         if not isinstance(node.op, ast.Add):
             raise ValueError("only + is allowed")

@@ -89,15 +89,20 @@ async def test_outcome_unknown_propagates_without_fallback(env: Env, skill: Comp
 
 
 async def test_transform_error_is_a_failure_before_any_tool_runs(env: Env) -> None:
-    def trace(order: int) -> Trace:
+    def trace(order: int, amount: int) -> Trace:
         return make_trace(
             f"Refund order {order}",
-            ("get_order", {"order_id": order}, {"status": "delivered"}, "read"),
-            ("refund_order", {"order_id": order, "amount": 75}, {"status": "refunded"}, "write"),
+            ("get_order", {"order_id": order}, {"status": "delivered", "amount": amount}, "read"),
+            (
+                "refund_order",
+                {"order_id": order, "amount": amount},
+                {"status": "refunded"},
+                "write",
+            ),
             answer=f"Refunded order {order}.",
         )
 
-    skill = compile_skill([trace(8821), trace(7730)], "refund")
+    skill = compile_skill([trace(8821, 125), trace(7730, 340)], "refund")
     result = await execute(skill, {"order_id": "not-a-number"}, env.registry)
     assert result.failure is not None
     assert result.steps == () and not env.counter

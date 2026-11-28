@@ -10,7 +10,7 @@ from typing import Any
 
 from agent_jit.compiler import CompiledSkill, load_skill
 from agent_jit.guards import Guard, check
-from agent_jit.ir import Message, ToolCallReq, ToolRejected, TraceStep
+from agent_jit.ir import Message, OutcomeUnknown, ToolCallReq, ToolRejected, TraceStep
 from agent_jit.provenance import TRANSFORMS, extract
 from agent_jit.tools import ToolCaller
 
@@ -55,6 +55,15 @@ class Context:
         except ToolRejected as exc:
             self._done.append(TraceStep(index, tool, frozen, {"error": str(exc)}, effect, False))
             raise
+        except OutcomeUnknown:
+            raise
+        except Exception as exc:
+            if effect != "read":
+                raise
+            # A failed read changed nothing, so the agent can safely take over from here.
+            reason = f"{type(exc).__name__}: {exc}"
+            self._done.append(TraceStep(index, tool, frozen, {"error": reason}, effect, False))
+            raise ExecFailure(f"{tool} failed: {reason}") from exc
         self._done.append(TraceStep(index, tool, frozen, copy.deepcopy(result), effect, True))
         for guard in guards:
             if guard.step == index and not check(guard, result):

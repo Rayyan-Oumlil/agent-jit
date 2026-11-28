@@ -255,7 +255,9 @@ def _holds(
     return len(node_types) == 1
 
 
-def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> FromStep | None:
+def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> list[FromStep]:
+    """Every distinct earlier output location that reproduces ``values`` in all traces."""
+    found: list[FromStep] = []
     for j in range(index):
         if not traces[0].steps[j].ok:
             continue
@@ -264,8 +266,9 @@ def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> 
                 continue  # guards only cover list index 0, so a binding must not reach further
             for transform, fn in TRANSFORMS.items():
                 if _holds(j, path, fn, values, traces):
-                    return FromStep(j, path, transform)
-    return None
+                    found.append(FromStep(j, path, transform))
+                    break  # one entry per location
+    return found
 
 
 def _is_echo(
@@ -297,30 +300,34 @@ def _bind_one(
     table: _ParamTable,
     bound: Sequence[StepBinding],
 ) -> Binding | None:
+    writes = step.effect != "read"
     param: Param | None = None
     if all(isinstance(v, str) or _is_number(v) for v in values):
         param = _bind_request(name, values, traces, table)
-    dep: FromStep | None = None
+    deps: list[FromStep] = []
     if not any(v is None or isinstance(v, bool) for v in values):
-        dep = _bind_output(index, values, traces)
-    # A user-typed value must not silently replace one the tools produced when a write is at
-    # stake, and vice versa. An echo of the producing step's own input is harmless.
-    ambiguous = (
-        param is not None
-        and dep is not None
-        and step.effect != "read"
-        and not _is_echo(dep, param, values, traces, bound)
-    )
-    if ambiguous and dep is not None:
-        raise Refusal(
-            f"{step.tool}.{name}: ambiguous source, both the request and the output of "
-            f"step {dep.step} reproduce it"
-        )
+        deps = _bind_output(index, values, traces)
     if param is not None:
+        # A user-typed value must not silently replace one the tools produced when a write is at
+        # stake. An echo of the producing step's own input is harmless.
+        clash = next((d for d in deps if not _is_echo(d, param, values, traces, bound)), None)
+        if writes and clash is not None:
+            raise Refusal(
+                f"{step.tool}.{name}: ambiguous source, both the request and the output of "
+                f"step {clash.step} reproduce it"
+            )
         return param
-    if dep is not None:
-        return dep
+    if deps:
+        if writes and len(deps) > 1:
+            places = ", ".join(f"step {d.step} {d.path!r}" for d in deps)
+            raise Refusal(f"{step.tool}.{name}: ambiguous output source ({places})")
+        return deps[0]
     if len(traces) >= 2 and all(strict_eq(values[0], v) for v in values[1:]):
+        if writes and all(_is_number(v) for v in values):
+            raise Refusal(
+                f"{step.tool}.{name}: a numeric constant on a write may be a computed value, "
+                "so it is not compiled as a fixed one"
+            )
         return Const(values[0])
     return None
 

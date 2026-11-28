@@ -97,3 +97,9 @@ class TraceStore:
                 "SELECT body FROM traces WHERE success = 1 ORDER BY rowid"
             ).fetchall()
         return tuple(_from_json(r[0]) for r in rows)
+
+    def all_traces(self) -> tuple[Trace, ...]:
+        """Every saved trace, including failed and unconfirmed ones, oldest first."""
+        with self._connect() as con:
+            rows = con.execute("SELECT body FROM traces ORDER BY rowid").fetchall()
+        return tuple(_from_json(r[0]) for r in rows)

@@ -44,8 +44,8 @@ request ──> router (1 LLM call) ──hit──> compiled skill ──guards
 2. **Bind**: each tool argument is traced to the request (a parameter), an earlier tool output (a
    data dependency) or a constant seen in at least two traces (`provenance.py`). An argument that
    cannot be traced makes compilation refuse.
-3. **Slice**: reads nothing depends on are dropped; a read before a write is always kept
-   (`slicer.py`).
+3. **Slice**: failed reads and reads nothing depends on after the last write are dropped; a
+   successful read before a write is always kept (`slicer.py`).
 4. **Guard**: invariants that held in every successful trace become checks (`guards.py`).
 5. **Compile**: readable Python source, validated against a whitelist before it ever runs
    (`compiler.py`).
@@ -63,8 +63,9 @@ async def run(ctx, *, order_id):
 
 ## Safety guarantees (and what they are not)
 
-- A mutating tool never runs after a failed guard. Unannotated tools are treated as `write`;
-  `irreversible` tools are never compiled.
+- Compiled code runs no further tool after a failed guard. What happens next is up to the agent
+  that takes over (in the demo's run 4 it asks to refund again, and the journal blocks the repeat).
+  Unannotated tools are treated as `write`; `irreversible` tools are never compiled.
 - **The runtime does not knowingly repeat a mutating call within a run.** Each mutating call is
   journaled before it runs. If its outcome is unknown (timeout, cancellation, unclassified error),
   the run performs no further write and says a human must check.
@@ -79,13 +80,21 @@ async def run(ctx, *, order_id):
 - Not exactly-once: a crash can leave a call `unknown`, and resuming after a process crash is not
   supported.
 - A fallback agent that repeats a write with *different* arguments is not caught.
-- A condition the traces never read cannot be guarded.
+- A condition the traces never read cannot be guarded. Numbers are guarded only by type and sign,
+  so a threshold such as "under 30 days" read from a tool is not checked.
+- With few traces a value can coincide by chance. Writes refuse the cases it can detect (a request
+  value that also appears in an earlier output, two output fields with the same value, a numeric
+  constant), but a coincidence across only two traces can still bind to the wrong source.
+- Ids written like `ORD-9001` or `1,234` are not matched in requests, so those requests go to the
+  plain agent.
 - No branches yet: sequences that diverge become separate skills, and ambiguous ones are not
   compiled. Loops over lists are not compiled. Arguments taken from list items past the first are
   not bound.
 - Retried runs (a failed step followed by a retry) are not compiled.
 - A request value that also appears in an earlier tool output is refused for writes (the source is
   ambiguous), except when the output merely echoes the request value.
+- Bookkeeping that fails after a run's tools already ran (an unsavable trace, a compile error) is
+  reported in `Wrapped.problems` / `Wrapped.refusals`, never raised.
 - Skills live as long as the `Wrapped` object; one database file is assumed to serve one agent.
 - No schema-hash invalidation, ROI gate or circuit breaker yet (milestone 2).
 

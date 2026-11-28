@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 from agent_jit.compiler import CompiledSkill, compile_skill
-from agent_jit.ir import Refusal, Trace, TraceStep
+from agent_jit.ir import OutcomeUnknown, Refusal, Trace, TraceStep
 from agent_jit.journal import Journal, JournaledTools
 from agent_jit.router import Route, route
 from agent_jit.runtime import execute, synthetic_history
@@ -89,10 +89,18 @@ class Wrapped:
         self._skills: dict[tuple[str, ...], CompiledSkill] = {}
         self._attempted: dict[tuple[str, ...], int] = {}
         self._refusals: list[str] = []
+        self._problems: list[str] = []
 
     @property
     def refusals(self) -> tuple[str, ...]:
+        """Why a repeated pattern was not compiled."""
         return tuple(self._refusals)
+
+    @property
+    def problems(self) -> tuple[str, ...]:
+        """Bookkeeping that failed after a run had already finished (never raised: the run's
+        writes have happened, so the caller must still get its result)."""
+        return tuple(self._problems)
 
     async def run(self, request: str) -> RunResult:
         routed, router_tokens = await route(self._llm, request, tuple(self._skills.values()))
@@ -106,13 +114,16 @@ class Wrapped:
         self, request: str, run_id: str, tools: JournaledTools, router_tokens: int
     ) -> RunResult:
         llm, recorder = RecordingLLM(self._llm), RecordingTools(tools)
-        answer = await self._agent(request, llm, recorder, ())
+        try:
+            answer = await self._agent(request, llm, recorder, ())
+        except OutcomeUnknown:
+            self._save(Trace(run_id, request, recorder.steps, "", llm.tokens, None))
+            raise
         trace = Trace(run_id, request, recorder.steps, answer, llm.tokens, None)
         success = self._success_check(trace) if self._success_check is not None else None
         trace = replace(trace, success=success)
-        self._store.save(trace)
-        if success:
-            self._maybe_compile(trace)
+        if self._save(trace) and success:
+            self._compile_quietly(trace)
         return RunResult(answer, "plain", llm.calls, router_tokens, llm.tokens, 0)
 
     async def _run_compiled(
@@ -127,11 +138,31 @@ class Wrapped:
         tools.start_replay()
         llm, recorder = RecordingLLM(self._llm), RecordingTools(tools)
         history = synthetic_history(request, outcome.steps)
-        answer = await self._agent(request, llm, recorder, history)
+        try:
+            answer = await self._agent(request, llm, recorder, history)
+        except OutcomeUnknown:
+            steps = _renumbered(outcome.steps, recorder.steps)
+            self._save(Trace(run_id, request, steps, "", llm.tokens, None))
+            raise
         steps = _renumbered(outcome.steps, recorder.steps)
         # Saved so nothing is lost, but success stays None: fallback runs are never compiled.
-        self._store.save(Trace(run_id, request, steps, answer, llm.tokens, None))
+        self._save(Trace(run_id, request, steps, answer, llm.tokens, None))
         return RunResult(answer, "fallback", llm.calls, router_tokens, llm.tokens, 0)
+
+    def _save(self, trace: Trace) -> bool:
+        try:
+            self._store.save(trace)
+        except TypeError as exc:
+            self._problems.append(f"run {trace.run_id}: trace not saved: {exc}")
+            return False
+        return True
+
+    def _compile_quietly(self, trace: Trace) -> None:
+        """Compile, but never let that break a run whose tools already ran."""
+        try:
+            self._maybe_compile(trace)
+        except Exception as exc:
+            self._problems.append(f"run {trace.run_id}: compile step failed: {exc!r}")
 
     def _maybe_compile(self, trace: Trace) -> None:
         key = _group_key(trace)
@@ -147,9 +178,15 @@ class Wrapped:
         except Refusal as exc:
             self._refusals.append(f"{' -> '.join(key)}: {exc}")
             return
-        self._skills_dir.mkdir(parents=True, exist_ok=True)
-        (self._skills_dir / f"{name}.py").write_text(skill.source, encoding="utf-8")
+        except Exception as exc:
+            self._refusals.append(f"{' -> '.join(key)}: unexpected error while compiling: {exc!r}")
+            return
         self._skills[key] = skill
+        try:
+            self._skills_dir.mkdir(parents=True, exist_ok=True)
+            (self._skills_dir / f"{name}.py").write_text(skill.source, encoding="utf-8")
+        except OSError as exc:
+            self._problems.append(f"skill {name} kept in memory but not written to disk: {exc}")
 
 
 def _group_key(trace: Trace) -> tuple[str, ...]:
