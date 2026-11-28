@@ -79,6 +79,7 @@ async def test_unannotated_tool_is_write():
     reg.register("t", noop, {})
     assert reg.spec("t").effect == "write"
 
+
 async def test_unknown_and_duplicate_tools_raise():
     reg = ToolRegistry()
     with pytest.raises(KeyError):
@@ -111,14 +112,18 @@ async def test_steps_and_tokens_are_recorded(registry, llm):
     assert tools.steps[0].tool == "get_order" and tools.steps[0].ok
     assert (rec.calls, rec.tokens) == (1, 10)
 
-async def test_rejected_call_is_recorded_as_not_ok_and_reraised(registry): ...
+
+async def test_rejected_call_is_recorded_as_not_ok_and_reraised(registry):
+    ...
     # with pytest.raises(ToolRejected); tools.steps[0].ok is False
+
 
 def test_store_round_trips_only_successful(tmp_path, trace):
     store = TraceStore(tmp_path / "t.sqlite")
     store.save(trace)
     store.save(replace(trace, run_id="b", success=False))
     assert store.successful() == (trace,)
+
 
 def test_non_json_result_raises(tmp_path, trace_with_object_result):
     with pytest.raises(TypeError):
@@ -153,18 +158,23 @@ def test_request_value_becomes_param_and_output_value_becomes_dependency(two_ref
     assert s0.args["order_id"] == Param("order_id", "str")
     assert s1.args["amount"] == FromStep(0, ("amount",))
 
+
 def test_substring_of_a_longer_token_is_not_provenance():
-    traces = [make_trace("order 8821", ("f", {"x": "821"}, {})),
-              make_trace("order 7730", ("f", {"x": "730"}, {}))]
+    traces = [
+        make_trace("order 8821", ("f", {"x": "821"}, {})),
+        make_trace("order 7730", ("f", {"x": "730"}, {})),
+    ]
     with pytest.raises(Refusal, match="x"):
         bind_arguments(traces)
+
 
 def test_value_equal_everywhere_is_const(two_refunds_with_reason):
     assert bind_arguments(two_refunds_with_reason)[1].args["reason"] == Const("damaged")
 
-def test_ungrounded_varying_argument_refuses(): ...      # Refusal names tool and argument
-def test_differing_tool_sequences_refuse(): ...          # Refusal
-def test_int_argument_from_request_uses_to_int(): ...    # Param("order_id","int","to_int")
+
+def test_ungrounded_varying_argument_refuses(): ...  # Refusal names tool and argument
+def test_differing_tool_sequences_refuse(): ...  # Refusal
+def test_int_argument_from_request_uses_to_int(): ...  # Param("order_id","int","to_int")
 ```
 
 - [ ] **Step 2:** Run. Expected: FAIL.
@@ -184,11 +194,14 @@ Decision, stricter than `PLAN.md` section 4: a read **before** any mutating step
 
 ```python
 def test_check_only_read_before_write_is_kept():
-    t = make_trace("refund 8821",
-                   ("check_eligibility", {"order_id": "8821"}, {"eligible": True}, "read"),
-                   ("refund", {"order_id": "8821"}, {"status": "ok"}, "write"),
-                   answer="done")
+    t = make_trace(
+        "refund 8821",
+        ("check_eligibility", {"order_id": "8821"}, {"eligible": True}, "read"),
+        ("refund", {"order_id": "8821"}, {"status": "ok"}, "write"),
+        answer="done",
+    )
     assert [s.tool for s in slice_trace(t).steps] == ["check_eligibility", "refund"]
+
 
 def test_unused_read_after_last_write_is_removed(): ...
 def test_failed_read_is_removed_and_indexes_are_contiguous(): ...
@@ -221,11 +234,13 @@ def test_constant_status_before_write_becomes_equality(two_refunds):
     assert not check(g, {"status": "cancelled"})
     assert not check(g, {})
 
+
 def test_varying_number_gets_type_and_sign_not_equality(two_refunds):
     kinds = {g.kind for g in synthesize(two_refunds) if g.path == ("amount",)}
     assert kinds == {"type", "non_null", "sign"}
 
-def test_bool_is_not_an_int(): ...            # type guard "int" rejects True
+
+def test_bool_is_not_an_int(): ...  # type guard "int" rejects True
 def test_empty_list_fails_non_empty(): ...
 ```
 
@@ -251,7 +266,9 @@ async def test_replay_returns_stored_result_without_executing(tools, counter):
     assert await tools.call("refund", {"order_id": "1"}) == {"status": "ok"}
     assert counter["refund"] == 1
 
+
 async def test_identical_calls_outside_replay_both_execute(tools, counter): ...  # count 2
+
 
 async def test_timeout_is_unknown_and_blocks_all_further_writes(tools, counter):
     with pytest.raises(OutcomeUnknown):
@@ -261,6 +278,7 @@ async def test_timeout_is_unknown_and_blocks_all_further_writes(tools, counter):
     with pytest.raises(OutcomeUnknown):
         await tools.call("refund", {"order_id": "1"})
     assert counter == {"flaky_write": 1}
+
 
 async def test_cancelled_write_is_unknown(tools): ...
 async def test_rejected_write_may_be_retried(tools, counter): ...
@@ -287,12 +305,24 @@ Generated shape (guards are literal, so a reviewer can read them; `ctx` comes fr
 ```python
 from agent_jit.guards import Guard
 
-GUARDS = (Guard(0, ('status',), 'equals', 'delivered'),)
+GUARDS = (Guard(0, ("status",), "equals", "delivered"),)
+
 
 async def run(ctx, *, order_id):
-    s0 = await ctx.call(0, 'get_order', {'order_id': order_id}, GUARDS)
-    s1 = await ctx.call(1, 'refund_order', {'order_id': order_id, 'amount': ctx.get(s0, ('amount',), 'identity')}, GUARDS)
-    return 'Refunded ' + str(ctx.get(s0, ('amount',), 'identity')) + ' for order ' + str(order_id) + '.'
+    s0 = await ctx.call(0, "get_order", {"order_id": order_id}, GUARDS)
+    s1 = await ctx.call(
+        1,
+        "refund_order",
+        {"order_id": order_id, "amount": ctx.get(s0, ("amount",), "identity")},
+        GUARDS,
+    )
+    return (
+        "Refunded "
+        + str(ctx.get(s0, ("amount",), "identity"))
+        + " for order "
+        + str(order_id)
+        + "."
+    )
 ```
 
 A parameter with a non-identity transform is emitted as `ctx.get(name, (), 'to_int')`. Refuse when: fewer than `min_support` traces; any trace not `success is True`; sliced tool sequences differ; any step `irreversible`; no steps; binding fails; `name` or an argument name is not an identifier where one is required. The template replaces grounded values in the first answer and must reproduce every trace's answer exactly; otherwise `run` returns `None` and `has_template` is `False`.
@@ -306,16 +336,19 @@ def test_compiles_and_runs_with_new_input(two_refunds, fake_ctx):
     assert fake_ctx.calls[1] == ("refund_order", {"order_id": "9001", "amount": 75})
     assert answer == "Refunded 75 for order 9001."
 
+
 def test_hostile_strings_stay_data(fake_ctx):
     evil = "'); __import__('os').system('echo pwned') #\n\"\"\""
     skill = compile_skill(two_traces_with_constant(evil), "s")
     await load_skill(skill)(fake_ctx, order_id="9001")
     assert fake_ctx.calls[-1][1]["note"] == evil
 
-@pytest.mark.parametrize("case", ["one_trace", "failed_trace", "irreversible", "no_steps"])
-def test_refusals(case): ...   # pytest.raises(Refusal)
 
-def test_free_text_answer_has_no_template(): ...   # has_template is False, run returns None
+@pytest.mark.parametrize("case", ["one_trace", "failed_trace", "irreversible", "no_steps"])
+def test_refusals(case): ...  # pytest.raises(Refusal)
+
+
+def test_free_text_answer_has_no_template(): ...  # has_template is False, run returns None
 ```
 
 - [ ] **Step 2:** Run. Expected: FAIL.
@@ -341,10 +374,12 @@ async def test_guard_failure_stops_before_next_tool(skill, cancelled_tools, coun
     assert result.failure and counter == {"get_order": 1}
     assert [s.tool for s in result.steps] == ["get_order"]
 
+
 def test_history_pairs_every_call_with_a_result(steps):
     h = synthetic_history("refund 9001", steps)
     assert [m.role for m in h] == ["user", "assistant", "tool", "assistant", "tool"]
     assert h[2].tool_call_id == h[1].tool_calls[0].id == "jit_0"
+
 
 async def test_outcome_unknown_propagates(skill, timing_out_tools): ...
 ```
@@ -369,10 +404,19 @@ async def test_invented_parameter_is_rejected(skill):
     llm = FixedLLM('{"skill": "refund", "params": {"order_id": "1234"}}', tokens=20)
     assert await route(llm, "refund order 8821", [skill]) == (None, 20)
 
-@pytest.mark.parametrize("content", ["nonsense", "[]", '{"skill": "x", "params": {}}',
-                                     '{"skill": "refund", "params": {}}',
-                                     '{"skill": null, "params": {}}'])
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "nonsense",
+        "[]",
+        '{"skill": "x", "params": {}}',
+        '{"skill": "refund", "params": {}}',
+        '{"skill": null, "params": {}}',
+    ],
+)
 async def test_bad_replies_give_no_route(skill, content): ...
+
 
 async def test_valid_route(skill): ...
 async def test_no_skills_means_no_llm_call(): ...
@@ -400,9 +444,11 @@ async def test_third_run_is_compiled(wrapped):
     third = await wrapped.run("Refund order 9001")
     assert (third.path, third.inner_llm_calls) == ("compiled", 0)
 
-async def test_no_success_check_never_compiles(unchecked): ...   # third path == "plain"
-async def test_refusal_is_reported(wrapped_irreversible): ...    # refusals non-empty
-async def test_answer_without_template_uses_one_phrasing_call(freeform): ...
+
+async def test_no_success_check_never_compiles(unchecked): ...  # third path == "plain"
+async def test_refusal_is_reported(wrapped_irreversible): ...  # refusals non-empty
+async def test_answer_without_template_uses_one_phrasing_call(freeform):
+    ...
     # path "compiled", inner_llm_calls 0, phrasing_tokens > 0
 ```
 

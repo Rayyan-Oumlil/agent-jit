@@ -87,6 +87,7 @@ Target public API:
 
 ```python
 from agent_jit import AgentJIT
+
 jit = AgentJIT(db_path="jit.sqlite", min_support=2)
 agent = jit.wrap(my_agent)
 result = await agent.run("Refund order 8821 for the damaged item")
