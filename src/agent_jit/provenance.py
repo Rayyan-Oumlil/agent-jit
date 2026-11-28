@@ -220,17 +220,21 @@ def _holds(
     values: Sequence[Any],
     traces: Sequence[Trace],
 ) -> bool:
+    node_types: set[type] = set()
     for trace, value in zip(traces, values, strict=True):
         step = trace.steps[j]
         if not step.ok:
             return False
         try:
-            produced = fn(extract(step.result, path))
+            node = extract(step.result, path)
+            produced = fn(node)
         except (LookupError, TypeError, ValueError):
             return False
+        node_types.add(type(node))
         if not strict_eq(produced, value):
             return False
-    return True
+    # Guards are type-based; a source whose type varies across traces cannot be guarded.
+    return len(node_types) == 1
 
 
 def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> FromStep | None:
@@ -238,17 +242,31 @@ def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> 
         if not traces[0].steps[j].ok:
             continue
         for path, _ in _walk(traces[0].steps[j].result):
+            if any(isinstance(k, int) and k != 0 for k in path):
+                continue  # guards only cover list index 0, so a binding must not reach further
             for transform, fn in TRANSFORMS.items():
                 if _holds(j, path, fn, values, traces):
                     return FromStep(j, path, transform)
     return None
 
 
-def _is_echo(dep: FromStep, values: Sequence[Any], traces: Sequence[Trace]) -> bool:
-    """True when the source step merely returned one of its own arguments."""
-    return all(
-        any(strict_eq(arg, value) for arg in trace.steps[dep.step].args.values())
-        for trace, value in zip(traces, values, strict=True)
+def _is_echo(
+    dep: FromStep,
+    param: Param,
+    values: Sequence[Any],
+    traces: Sequence[Trace],
+    bound: Sequence[StepBinding],
+) -> bool:
+    """True when the output is a copy of an argument of its own step bound to the same request
+    value, so request and output cannot disagree."""
+    return any(
+        binding == param
+        and all(
+            strict_eq(trace.steps[dep.step].args[arg_name], value)
+            and strict_eq(extract(trace.steps[dep.step].result, dep.path), value)
+            for trace, value in zip(traces, values, strict=True)
+        )
+        for arg_name, binding in bound[dep.step].args.items()
     )
 
 
@@ -259,6 +277,7 @@ def _bind_one(
     values: list[Any],
     traces: Sequence[Trace],
     table: _ParamTable,
+    bound: Sequence[StepBinding],
 ) -> Binding | None:
     param: Param | None = None
     if all(isinstance(v, str) or _is_number(v) for v in values):
@@ -272,7 +291,7 @@ def _bind_one(
         param is not None
         and dep is not None
         and step.effect != "read"
-        and not _is_echo(dep, values, traces)
+        and not _is_echo(dep, param, values, traces, bound)
     )
     if ambiguous and dep is not None:
         raise Refusal(
@@ -307,7 +326,7 @@ def bind_arguments(traces: Sequence[Trace]) -> tuple[StepBinding, ...]:
         args: dict[str, Binding] = {}
         for name in step0.args:
             values = [s.args[name] for s in steps]
-            binding = _bind_one(i, step0, name, values, traces, table)
+            binding = _bind_one(i, step0, name, values, traces, table, bound)
             if binding is None:
                 raise Refusal(
                     f"{step0.tool}.{name}: value is not traceable to the request, an earlier "

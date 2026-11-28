@@ -217,3 +217,44 @@ def test_read_argument_matching_request_and_tool_output_prefers_the_request() ->
     ]
     _, peek = bind_arguments(traces)
     assert peek.args["n"] == Param("n", "int", "to_int")
+
+
+def test_output_path_into_a_later_list_element_is_not_bound() -> None:
+    def trace(order: str, first: int, second: int) -> Trace:
+        return make_trace(
+            f"refund order {order}",
+            ("get_lines", {"order_id": order}, {"lines": [{"p": first}, {"p": second}]}, "read"),
+            ("refund_order", {"order_id": order, "amount": second}, {"status": "ok"}, "write"),
+        )
+
+    with pytest.raises(Refusal, match=r"refund_order\.amount"):
+        bind_arguments([trace("8821", 5, 125), trace("7730", 6, 340)])
+
+
+def test_output_path_into_list_element_zero_is_bound() -> None:
+    def trace(order: str, first: int) -> Trace:
+        return make_trace(
+            f"refund order {order}",
+            ("get_lines", {"order_id": order}, {"lines": [{"p": first}, {"p": 1}]}, "read"),
+            ("refund_order", {"order_id": order, "amount": first}, {"status": "ok"}, "write"),
+        )
+
+    _, refund = bind_arguments([trace("8821", 125), trace("7730", 340)])
+    assert refund.args["amount"] == FromStep(0, ("lines", 0, "p"))
+
+
+def test_output_source_whose_type_varies_across_traces_is_not_bound() -> None:
+    traces = [
+        make_trace(
+            "do 8821",
+            ("probe", {"order_id": "8821"}, {"v": 5}, "read"),
+            ("use", {"ref": "5"}, {}, "write"),
+        ),
+        make_trace(
+            "do 7730",
+            ("probe", {"order_id": "7730"}, {"v": "5"}, "read"),
+            ("use", {"ref": "5"}, {}, "write"),
+        ),
+    ]
+    (_, use) = bind_arguments(traces)
+    assert use.args["ref"] == Const("5")
