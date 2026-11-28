@@ -6,7 +6,7 @@ import copy
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NoReturn
 
 from agent_jit.compiler import CompiledSkill, load_skill
 from agent_jit.guards import Guard, check
@@ -69,6 +69,9 @@ class Context:
             if guard.step == index and not check(guard, result):
                 raise GuardViolation(guard)
         return result
+
+    def fail(self, message: str) -> NoReturn:
+        raise ExecFailure(message)
 
     def get(self, result: Any, path: tuple[str | int, ...], transform: str) -> Any:
         fn = get_transform(transform)

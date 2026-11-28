@@ -33,7 +33,7 @@ def _eligible(value: Any) -> bool:
     )
 
 
-def _split_index(keys: Sequence[tuple[str, ...]]) -> int | None:
+def split_index(keys: Sequence[tuple[str, ...]]) -> int | None:
     """First index where the sequences differ, or None if one is a prefix of another."""
     for i in range(min(len(k) for k in keys)):
         if len({k[i] for k in keys}) > 1:
@@ -56,7 +56,7 @@ def find_discriminator(groups: Sequence[Sequence[Trace]]) -> Discriminator | Non
     keys = [tuple(s.tool for s in g[0].steps) for g in groups]
     if len(set(keys)) != len(keys):
         return None
-    split = _split_index(keys)
+    split = split_index(keys)
     if split is None:
         return None
     for step in range(split):

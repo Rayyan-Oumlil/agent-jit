@@ -16,6 +16,7 @@ from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from agent_jit.branches import Discriminator, find_discriminator, split_index
 from agent_jit.guards import Guard, synthesize
 from agent_jit.ir import Refusal, Trace
 from agent_jit.provenance import (
@@ -51,7 +52,7 @@ class CompiledSkill:
 def _check_name(name: str, what: str) -> None:
     if not name.isidentifier() or keyword.iskeyword(name):
         raise Refusal(f"{what} {name!r} is not a usable identifier")
-    if name in RESERVED_NAMES or name.startswith("__") or _LOCAL_NAME.fullmatch(name):
+    if name in RESERVED_NAMES or name.startswith(("__", "GUARDS")) or _LOCAL_NAME.fullmatch(name):
         raise Refusal(f"{what} {name!r} is reserved")
 
 
@@ -107,20 +108,28 @@ def _params(bindings: Sequence[StepBinding]) -> tuple[Param, ...]:
     return tuple(seen.values())
 
 
-def _guards_source(guards: Sequence[Guard]) -> str:
+def _guards_source(guards: Sequence[Guard], name: str = "GUARDS") -> str:
     if not guards:
-        return "GUARDS = ()"
+        return f"{name} = ()"
     lines = [
         f"    Guard({g.step!r}, {g.path!r}, {g.kind!r}, {_literal(g.expected)})," for g in guards
     ]
-    return "GUARDS = (\n" + "\n".join(lines) + "\n)"
+    return f"{name} = (\n" + "\n".join(lines) + "\n)"
 
 
-def _step_lines(bindings: Sequence[StepBinding]) -> list[str]:
+def _step_lines(
+    bindings: Sequence[StepBinding],
+    start: int = 0,
+    stop: int | None = None,
+    guards: str = "GUARDS",
+    indent: str = "    ",
+) -> list[str]:
     lines = []
-    for i, step in enumerate(bindings):
+    for i in range(start, len(bindings) if stop is None else stop):
+        step = bindings[i]
         args = ", ".join(f"{k!r}: {_expr(b)}" for k, b in step.args.items())
-        lines.append(f"    s{i} = await ctx.call({i}, {step.tool!r}, {{{args}}}, GUARDS)")
+        call = f"await ctx.call({i}, {step.tool!r}, {{{args}}}, {guards})"
+        lines.append(f"{indent}s{i} = {call}")
     return lines
 
 
@@ -216,15 +225,27 @@ def _build_template(
     return segments
 
 
-def _return_line(segments: list[str | _Piece] | None) -> str:
+def _return_line(segments: list[str | _Piece] | None, indent: str = "    ") -> str:
     if segments is None:
-        return "    return None"
+        return f"{indent}return None"
     if not segments:
-        return "    return ''"
-    return "    return " + " + ".join(repr(s) if isinstance(s, str) else s.expr for s in segments)
+        return f"{indent}return ''"
+    parts = " + ".join(repr(s) if isinstance(s, str) else s.expr for s in segments)
+    return f"{indent}return {parts}"
 
 
 # --------------------------------------------------------------------------- public API
+
+
+def _slice_all(traces: Sequence[Trace]) -> list[Trace]:
+    sliced = [slice_trace(t) for t in traces]
+    for original, trace in zip(traces, sliced, strict=True):
+        if not trace.steps:
+            raise Refusal(f"run {original.run_id} has no tool calls worth compiling")
+        failed = next((s for s in trace.steps if not s.ok), None)
+        if failed is not None:
+            raise Refusal(f"run {original.run_id}: {failed.tool} failed; retries are not compiled")
+    return sliced
 
 
 def compile_skill(
@@ -235,13 +256,7 @@ def compile_skill(
 ) -> CompiledSkill:
     """Compile ``traces`` of one request type into a skill, or raise ``Refusal`` saying why."""
     _check_traces(traces, name, min_support)
-    sliced = [slice_trace(t) for t in traces]
-    for original, trace in zip(traces, sliced, strict=True):
-        if not trace.steps:
-            raise Refusal(f"run {original.run_id} has no tool calls worth compiling")
-        failed = next((s for s in trace.steps if not s.ok), None)
-        if failed is not None:
-            raise Refusal(f"run {original.run_id}: {failed.tool} failed; retries are not compiled")
+    sliced = _slice_all(traces)
     bindings = bind_arguments(sliced)
     guards = synthesize(sliced)
     params = _params(bindings)
@@ -270,6 +285,93 @@ def compile_skill(
         tools=tuple(s.tool for s in sliced[0].steps),
         has_template=segments is not None,
         example_request=traces[0].request,
+        schema_hashes=hashes,
+    )
+
+
+def _test_source(disc: Discriminator, value: str | bool) -> str:
+    read = f"ctx.get(s{disc.step}, {disc.path!r}, 'identity')"
+    # `is` for booleans: 1 == True in Python, and a stray 1 must not select a branch.
+    return f"{read} is {value!r}" if isinstance(value, bool) else f"{read} == {value!r}"
+
+
+def _shared_prefix_guards(per_group: Sequence[Sequence[Guard]], split: int) -> tuple[Guard, ...]:
+    """Prefix guards every group agrees on; per-group differences are the branch test."""
+    return tuple(
+        g for g in per_group[0] if g.step < split and all(g in other for other in per_group[1:])
+    )
+
+
+def compile_branched(
+    groups: Sequence[Sequence[Trace]],
+    name: str,
+    min_support: int = 2,
+    specs: Sequence[ToolSpec] = (),
+) -> CompiledSkill:
+    """Compile several families of traces into one skill that branches on a prefix value.
+
+    Each group needs ``min_support`` traces. The groups must share parameters and the steps
+    before the branch, and a value read in those steps must tell the groups apart; otherwise
+    ``Refusal``. A value seen at run time that matches no group fails, running no branch step.
+    """
+    _check_name(name, "skill name")
+    if len(groups) < 2:
+        raise Refusal("branching needs at least two groups of traces")
+    for group in groups:
+        _check_traces(group, name, min_support)
+    sliced = [_slice_all(g) for g in groups]
+    disc = find_discriminator(sliced)
+    if disc is None:
+        raise Refusal("ambiguous: no value in the shared steps tells the groups apart")
+    keys = [tuple(s.tool for s in g[0].steps) for g in sliced]
+    split = split_index(keys)
+    if split is None:
+        raise Refusal("ambiguous: the groups do not diverge")
+    bound = [bind_arguments(g) for g in sliced]
+    param_sets = [_params(b) for b in bound]
+    if any(set(p) != set(param_sets[0]) for p in param_sets[1:]):
+        raise Refusal("branches disagree on parameters")
+    if any(b[:split] != bound[0][:split] for b in bound[1:]):
+        raise Refusal("branches disagree on the shared steps")
+    params = param_sets[0]
+    per_group = [synthesize(g) for g in sliced]
+    body = _step_lines(bound[0], 0, split, "GUARDS_P")
+    templates: list[list[str | _Piece] | None] = []
+    for k, (group, steps) in enumerate(zip(sliced, bound, strict=True)):
+        test = _test_source(disc, disc.values[keys[k]])
+        segments = _build_template(group, steps)
+        templates.append(segments)
+        body.append(f"    {'if' if k == 0 else 'elif'} {test}:")
+        body.extend(_step_lines(steps, split, None, f"GUARDS_{k}", "        "))
+        body.append(_return_line(segments, "        "))
+    body.extend(["    ctx.fail('unknown branch value')", "    return None"])
+    by_name = {s.name: s for s in specs}
+    used = tuple(dict.fromkeys(t for key in keys for t in key))
+    hashes = {t: schema_hash(by_name[t]) for t in used if t in by_name}
+    guard_defs = [_guards_source(_shared_prefix_guards(per_group, split), "GUARDS_P")] + [
+        _guards_source(tuple(g for g in pg if g.step >= split), f"GUARDS_{k}")
+        for k, pg in enumerate(per_group)
+    ]
+    signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
+    source = (
+        "from agent_jit.guards import Guard\n\n"
+        + "\n\n".join(guard_defs)
+        + f"\n\nSCHEMA_HASHES = {_literal(hashes)}"
+        + f"\n\n\nasync def run({signature}):\n"
+        + "\n".join(body)
+        + "\n"
+    )
+    try:
+        validate_source(source)
+    except (ValueError, SyntaxError) as exc:
+        raise Refusal(f"generated source was rejected by validation: {exc}") from exc
+    return CompiledSkill(
+        name=name,
+        params=params,
+        source=source,
+        tools=used,
+        has_template=all(t is not None for t in templates),
+        example_request=groups[0][0].request,
         schema_hashes=hashes,
     )
 
@@ -334,15 +436,58 @@ def _check_call(node: ast.Call, names: set[str]) -> None:
         _check_expr(arg, names)
 
 
-def _check_function(fn: ast.AsyncFunctionDef) -> None:
-    a = fn.args
-    plain = [x.arg for x in a.args]
-    if plain != ["ctx"] or a.posonlyargs or a.vararg or a.kwarg or a.defaults:
-        raise ValueError("run must take ctx and keyword-only parameters")
-    if any(d is not None for d in a.kw_defaults):
-        raise ValueError("defaults are not allowed")
-    names = {"ctx", "GUARDS", "Guard", "str", *(x.arg for x in a.kwonlyargs)}
-    for stmt in fn.body:
+_GUARD_NAME = re.compile(r"GUARDS(_P|_[0-9]+)?")
+
+
+def _is_ctx_method(node: ast.expr, method: str) -> bool:
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "ctx"
+        and node.func.attr == method
+    )
+
+
+def _is_fail_call(node: ast.expr) -> bool:
+    return (
+        _is_ctx_method(node, "fail")
+        and isinstance(node, ast.Call)
+        and not node.keywords
+        and len(node.args) == 1
+        and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+    )
+
+
+def _check_test(test: ast.expr, names: set[str]) -> None:
+    ok = (
+        isinstance(test, ast.Compare)
+        and len(test.ops) == 1
+        and len(test.comparators) == 1
+        and _is_ctx_method(test.left, "get")
+        and isinstance(test.comparators[0], ast.Constant)
+        and (
+            (isinstance(test.ops[0], ast.Eq) and isinstance(test.comparators[0].value, str))
+            or (isinstance(test.ops[0], ast.Is) and isinstance(test.comparators[0].value, bool))
+        )
+    )
+    if not ok or not isinstance(test, ast.Compare):
+        raise ValueError("this condition is not allowed")
+    _check_expr(test.left, names)
+
+
+def _check_if(node: ast.If, names: set[str]) -> None:
+    _check_test(node.test, names)
+    _check_body(node.body, set(names))
+    if node.orelse:
+        if len(node.orelse) != 1 or not isinstance(node.orelse[0], ast.If):
+            raise ValueError("else blocks are not allowed")
+        _check_if(node.orelse[0], names)
+
+
+def _check_body(body: Sequence[ast.stmt], names: set[str]) -> None:
+    for stmt in body:
         if isinstance(stmt, ast.Assign):
             targets = stmt.targets
             if len(targets) != 1 or not isinstance(targets[0], ast.Name):
@@ -353,14 +498,30 @@ def _check_function(fn: ast.AsyncFunctionDef) -> None:
             names.add(targets[0].id)
         elif isinstance(stmt, ast.Return) and stmt.value is not None:
             _check_expr(stmt.value, names)
+        elif isinstance(stmt, ast.If):
+            _check_if(stmt, names)
+        elif isinstance(stmt, ast.Expr) and _is_fail_call(stmt.value):
+            continue
         else:
             raise ValueError(f"{type(stmt).__name__} is not allowed")
+
+
+def _check_function(fn: ast.AsyncFunctionDef, guard_names: set[str]) -> None:
+    a = fn.args
+    plain = [x.arg for x in a.args]
+    if plain != ["ctx"] or a.posonlyargs or a.vararg or a.kwarg or a.defaults:
+        raise ValueError("run must take ctx and keyword-only parameters")
+    if any(d is not None for d in a.kw_defaults):
+        raise ValueError("defaults are not allowed")
+    names = {"ctx", "GUARDS", "Guard", "str", *guard_names, *(x.arg for x in a.kwonlyargs)}
+    _check_body(fn.body, names)
 
 
 def validate_source(source: str) -> None:
     """Raise ``ValueError`` unless ``source`` has exactly the shape the compiler emits."""
     tree = ast.parse(source)
     functions = 0
+    guard_names: set[str] = set()
     for node in tree.body:
         if isinstance(node, ast.ImportFrom):
             ok = (
@@ -372,15 +533,18 @@ def validate_source(source: str) -> None:
             if not ok:
                 raise ValueError("this import is not allowed")
         elif isinstance(node, ast.Assign):
-            if [getattr(t, "id", None) for t in node.targets] not in (
-                ["GUARDS"],
-                ["SCHEMA_HASHES"],
+            targets = [getattr(t, "id", None) for t in node.targets]
+            target = targets[0] if len(targets) == 1 else None
+            if target != "SCHEMA_HASHES" and not (
+                isinstance(target, str) and _GUARD_NAME.fullmatch(target)
             ):
                 raise ValueError("only GUARDS and SCHEMA_HASHES may be assigned at module level")
             _check_expr(node.value, {"Guard"})
+            if isinstance(target, str) and target != "SCHEMA_HASHES":
+                guard_names.add(target)
         elif isinstance(node, ast.AsyncFunctionDef) and node.name == "run":
             functions += 1
-            _check_function(node)
+            _check_function(node, guard_names)
         else:
             raise ValueError(f"{type(node).__name__} is not allowed at module level")
     if functions != 1:

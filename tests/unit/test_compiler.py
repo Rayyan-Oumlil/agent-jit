@@ -8,6 +8,7 @@ from agent_jit.compiler import CompiledSkill, compile_skill, load_skill
 from agent_jit.guards import Guard
 from agent_jit.ir import Refusal, Trace
 from agent_jit.provenance import Param, extract, get_transform
+from agent_jit.runtime import ExecFailure
 from tests.conftest import make_trace, refund_trace
 
 EVIL = "'); __import__('os').system('echo pwned') #\n\"\"\""
@@ -28,6 +29,9 @@ class FakeCtx:
     ) -> Any:
         self.calls.append((tool, dict(args)))
         return self.results.get(tool, {})
+
+    def fail(self, message: str) -> None:
+        raise ExecFailure(message)
 
     def get(self, result: Any, path: tuple[str | int, ...], transform: str) -> Any:
         return get_transform(transform)(extract(result, path))
