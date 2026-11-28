@@ -1,8 +1,8 @@
 from typing import Any
 
 import pytest
-from agent_jit.guards import Guard, check, synthesize
 
+from agent_jit.guards import Guard, check, synthesize
 from agent_jit.ir import Refusal, Trace
 from tests.conftest import make_trace
 

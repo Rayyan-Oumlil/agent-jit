@@ -41,3 +41,6 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM"]
 strict = true
 files = ["src", "tests"]
 mypy_path = "src"
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent_jit", "tests"]
