@@ -5,7 +5,7 @@ tasks it repeats, and compiles them into guarded Python code that runs without t
 When a guard fails mid-run, it hands the job back to the agent as already-executed tool history, and
 a journal at the tool boundary stops a write from running twice.
 
-> **Status: milestone 1 of 3.** An end-to-end toy demo works with a mock LLM and no API key.
+> **Status: milestone 2 of 3.** An end-to-end toy demo works with a mock LLM and no API key.
 > Nothing has been measured against a real model yet, so there are no results in this README.
 > Design: [docs/PLAN.md](docs/PLAN.md) and
 > [docs/superpowers/specs/2026-11-28-agent-jit-design.md](docs/superpowers/specs/2026-11-28-agent-jit-design.md).
@@ -26,7 +26,8 @@ The demo runs a toy refund agent five times against a mock LLM (a deterministic 
 | 4 | A guard fails *after* the refund ran. The agent resumes, asks to refund again, and the journal answers without executing. |
 | 5 | A guard fails before any write. The agent finishes without refunding. |
 
-The token counts it prints come from the mock script; they are not measurements.
+The token counts it prints, including the final `stats` line, come from the mock script; they are
+not measurements.
 
 ## How it works
 
@@ -50,6 +51,22 @@ request ──> router (1 LLM call) ──hit──> compiled skill ──guards
 5. **Compile**: readable Python source, validated against a whitelist before it ever runs
    (`compiler.py`).
 6. **Run and fall back**: `runtime.py`, `router.py`, `core.py`.
+
+Around that loop, milestone 2 adds four guards on *when* a skill may run:
+
+- **Schema invalidation**: every tool's schema, effect and idempotency key are hashed
+  (`schema_hash`). A skill whose tools changed is no longer offered to the router, and traces
+  recorded under an older schema never feed a new compile (`Wrapped.disabled` says why).
+- **Circuit breaker**: a skill that fell back on more than half of its recent runs (default: at
+  least 5 runs, window 10) is switched off for good (`stats.py`).
+- **ROI gate**: a group is compiled only if its mean inner-loop tokens exceed the router's
+  per-request cost (`roi.py`); declined groups appear in `Wrapped.skipped`. The router cost is
+  `router_token_estimate`, else the mean seen so far, else `DEFAULT_ROUTER_TOKENS` (100). That
+  default is a placeholder, **not a measurement**: set the estimate for your own router.
+- **Branches**: when two kinds of request start with the same tool but diverge later, one skill can
+  branch on a value read before they diverge (`branches.py`, `compile_branched`). A run whose value
+  matches no known branch stops and falls back. Each branch re-checks its own guards on the shared
+  steps before any of its tools run.
 
 A generated skill (from the demo):
 
@@ -85,18 +102,23 @@ async def run(ctx, *, order_id):
 - With few traces a value can coincide by chance. Writes refuse the cases it can detect (a request
   value that also appears in an earlier output, two output fields with the same value, a numeric
   constant), but a coincidence across only two traces can still bind to the wrong source.
-- Ids written like `ORD-9001` or `1,234` are not matched in requests, so those requests go to the
-  plain agent.
-- No branches yet: sequences that diverge become separate skills, and ambiguous ones are not
-  compiled. Loops over lists are not compiled. Arguments taken from list items past the first are
-  not bound.
+- An id written with a prefix (`ORD-9001` for tool value `9001`) binds only when every trace uses
+  the same prefix. Numbers written like `1,234` are not matched in requests, so those requests go
+  to the plain agent.
+- Branches need a categorical discriminator: a boolean or a short, digit-free string read in a step
+  before the groups diverge. A request kind whose tool sequence is a strict prefix of another's
+  cannot be separated and is refused as ambiguous. A skill compiled for one kind can capture the
+  other kind's requests until the router declines them; fallback runs are never compiled.
+- Loops over lists are not compiled. Arguments taken from list items past the first are not bound.
 - Retried runs (a failed step followed by a retry) are not compiled.
 - A request value that also appears in an earlier tool output is refused for writes (the source is
   ambiguous), except when the output merely echoes the request value.
 - Bookkeeping that fails after a run's tools already ran (an unsavable trace, a compile error) is
   reported in `Wrapped.problems` / `Wrapped.refusals`, never raised.
 - Skills live as long as the `Wrapped` object; one database file is assumed to serve one agent.
-- No schema-hash invalidation, ROI gate or circuit breaker yet (milestone 2).
+- A tripped circuit breaker is not re-armed by hand; only new evidence (a new request kind or a
+  schema change) produces a new skill. The router cost used by the ROI gate is an estimate until
+  real runs have been observed.
 
 ## Results
 

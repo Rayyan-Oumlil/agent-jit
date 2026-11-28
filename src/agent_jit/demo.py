@@ -22,6 +22,7 @@ from typing import Any
 
 from agent_jit.core import AgentJIT, RunResult
 from agent_jit.ir import Message, Reply, ToolCallReq, ToolRejected, Trace
+from agent_jit.stats import RunStats
 from agent_jit.tools import LLMClient, ToolCaller, ToolRegistry, ToolSpec
 
 ORDERS: dict[str, tuple[str, int, str]] = {
@@ -182,6 +183,7 @@ class DemoReport:
     emails: Mapping[str, int]
     writes_per_run: tuple[int, ...] = ()
     repeat_refund_requests: int = 0
+    stats: RunStats | None = None
 
 
 def _refunded(trace: Trace) -> bool:
@@ -204,6 +206,7 @@ async def run_demo(workdir: Path) -> DemoReport:
         dict(shop.emails),
         tuple(writes),
         llm.repeat_refund_requests,
+        wrapped.stats,
     )
 
 

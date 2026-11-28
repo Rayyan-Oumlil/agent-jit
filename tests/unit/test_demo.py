@@ -60,3 +60,10 @@ def test_module_runs_with_no_api_key(tmp_path: Path) -> None:
     assert [ln.split()[2] for ln in lines] == ["plain", "plain", "compiled", "fallback", "fallback"]
     assert "async def run(ctx" in done.stdout
     assert not (tmp_path / ".agent_jit").exists()
+
+
+async def test_demo_report_carries_stats(tmp_path: Path) -> None:
+    r = await run_demo(tmp_path)
+    assert r.stats is not None
+    assert (r.stats.plain, r.stats.compiled, r.stats.fallback) == (2, 1, 2)
+    assert r.stats.compile_tokens == 0
