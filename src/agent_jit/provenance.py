@@ -105,6 +105,26 @@ TRANSFORMS: Mapping[str, Callable[[Any], Any]] = {
 }
 
 
+_PREFIX_TRANSFORM = "removeprefix:"
+
+
+def get_transform(name: str) -> Callable[[Any], Any]:
+    """A transform by name; ``removeprefix:<P>`` strips the exact prefix ``<P>`` from a string."""
+    if name in TRANSFORMS:
+        return TRANSFORMS[name]
+    if name.startswith(_PREFIX_TRANSFORM):
+        prefix = name[len(_PREFIX_TRANSFORM) :]
+
+        def remove(value: Any) -> str:
+            text = _need_str(value, "removeprefix")
+            if not text.startswith(prefix):
+                raise ValueError(f"{text!r} does not start with {prefix!r}")
+            return text[len(prefix) :]
+
+        return remove
+    raise KeyError(f"unknown transform: {name}")
+
+
 def extract(value: Any, path: Path) -> Any:
     """Follow ``path`` into nested dicts and lists; a missing step raises ``LookupError``."""
     current = value
@@ -213,6 +233,32 @@ class _ParamTable:
         return param
 
 
+_REQUEST_PREFIX = r"[A-Za-z]{1,8}[-_#]"
+
+
+def _bind_prefixed(
+    name: str, values: Sequence[Any], traces: Sequence[Trace], table: _ParamTable
+) -> Param | None:
+    """A request token like ``ORD-8821`` for the argument ``8821``, with one prefix throughout."""
+    if not all(isinstance(v, str) and len(v) >= MIN_REQUEST_MATCH for v in values):
+        return None
+    prefixes: set[str] = set()
+    tokens: list[str] = []
+    for trace, value in zip(traces, values, strict=True):
+        pattern = rf"(?<![A-Za-z0-9])({_REQUEST_PREFIX}){re.escape(value)}(?![A-Za-z0-9])"
+        match = re.search(pattern, trace.request)
+        if match is None:
+            return None
+        token = match.group(1) + value
+        if find_in_request(trace.request, token, False) is None:
+            return None
+        prefixes.add(match.group(1))
+        tokens.append(token)
+    if len(prefixes) != 1:
+        return None
+    return table.get(name, "str", f"{_PREFIX_TRANSFORM}{prefixes.pop()}", tuple(tokens))
+
+
 def _bind_request(
     name: str, values: Sequence[Any], traces: Sequence[Trace], table: _ParamTable
 ) -> Param | None:
@@ -228,7 +274,7 @@ def _bind_request(
             texts.append(found)
         else:
             return table.get(name, kind, transform, tuple(texts))
-    return None
+    return _bind_prefixed(name, values, traces, table)
 
 
 def _holds(

@@ -67,6 +67,10 @@ def _validate(param: Param, value: Any, request: str) -> tuple[bool, Any]:
         if not isinstance(value, str):
             return False, None
         normalized, text = value, value
+        if param.transform.startswith("removeprefix:") and not value.startswith(
+            param.transform[len("removeprefix:") :]
+        ):
+            return False, None
     else:
         parsed = _number_text(value, param.kind)
         if parsed is None:

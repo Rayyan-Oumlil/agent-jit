@@ -11,7 +11,7 @@ from typing import Any
 from agent_jit.compiler import CompiledSkill, load_skill
 from agent_jit.guards import Guard, check
 from agent_jit.ir import Message, OutcomeUnknown, ToolCallReq, ToolRejected, TraceStep
-from agent_jit.provenance import TRANSFORMS, extract
+from agent_jit.provenance import extract, get_transform
 from agent_jit.tools import ToolCaller
 
 
@@ -71,7 +71,7 @@ class Context:
         return result
 
     def get(self, result: Any, path: tuple[str | int, ...], transform: str) -> Any:
-        fn = TRANSFORMS[transform]
+        fn = get_transform(transform)
         try:
             return fn(extract(result, path))
         except (LookupError, TypeError, ValueError) as exc:

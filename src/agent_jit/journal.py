@@ -25,9 +25,22 @@ from agent_jit.tools import ToolCaller, ToolSpec
 Status = Literal["pending", "done", "failed", "unknown"]
 
 
+def _normalize(value: Any) -> Any:
+    """Spell an integral float (125.0) like the int it equals, so replay sees the same call."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {k: _normalize(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_normalize(v) for v in value]
+    return value
+
+
 def canonical(args: Mapping[str, Any]) -> str:
     """Stable JSON for an argument mapping; raises ``TypeError`` or ``ValueError`` if not JSON."""
-    return json.dumps(dict(args), sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return json.dumps(
+        _normalize(dict(args)), sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
 
 
 @dataclass(frozen=True)

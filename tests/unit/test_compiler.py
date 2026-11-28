@@ -7,7 +7,7 @@ import pytest
 from agent_jit.compiler import CompiledSkill, compile_skill, load_skill
 from agent_jit.guards import Guard
 from agent_jit.ir import Refusal, Trace
-from agent_jit.provenance import TRANSFORMS, Param, extract
+from agent_jit.provenance import Param, extract, get_transform
 from tests.conftest import make_trace, refund_trace
 
 EVIL = "'); __import__('os').system('echo pwned') #\n\"\"\""
@@ -30,7 +30,7 @@ class FakeCtx:
         return self.results.get(tool, {})
 
     def get(self, result: Any, path: tuple[str | int, ...], transform: str) -> Any:
-        return TRANSFORMS[transform](extract(result, path))
+        return get_transform(transform)(extract(result, path))
 
 
 @pytest.fixture
