@@ -196,3 +196,25 @@ async def test_concurrent_writes_in_one_run_are_serialized(h: Harness) -> None:
     )
     assert list(results) == [{"status": "ok"}, {"status": "ok"}]
     assert h.counter["refund"] == 2
+
+
+async def test_rejection_on_retry_after_an_unknown_attempt_stays_unknown(tmp_path: Path) -> None:
+    calls = 0
+
+    async def timeout_then_duplicate(request_key: str) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise TimeoutError("lost the response")
+        raise ToolRejected("duplicate request key")
+
+    reg = ToolRegistry()
+    reg.register("pay", timeout_then_duplicate, {}, idempotency_param="request_key")
+    journal = Journal(tmp_path / "j.sqlite")
+    tools = JournaledTools(reg, journal, "run-1")
+    with pytest.raises(OutcomeUnknown):
+        await tools.call("pay", {})
+    assert journal.status("run-1", "pay", {}) == "unknown"
+    with pytest.raises(OutcomeUnknown):
+        await tools.call("pay", {})
+    assert calls == 2

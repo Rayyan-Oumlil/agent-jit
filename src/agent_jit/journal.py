@@ -173,7 +173,15 @@ class JournaledTools:
         for attempt in range(attempts):
             try:
                 result = await self._inner.call(spec.name, send)
-            except ToolRejected:
+            except ToolRejected as exc:
+                if attempt > 0:
+                    # An earlier attempt may have gone through, so "rejected" on the retry can
+                    # be a duplicate-key refusal of a call that already happened.
+                    self._journal.finish(self._run_id, seq, "unknown")
+                    raise OutcomeUnknown(
+                        f"{spec.name} was rejected on retry after an attempt with an unknown "
+                        "outcome; a human must check"
+                    ) from exc
                 self._journal.finish(self._run_id, seq, "failed")
                 raise
             except Exception as exc:
