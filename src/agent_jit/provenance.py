@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from agent_jit.ir import Effect, Refusal, Trace
+from agent_jit.ir import Effect, Refusal, Trace, TraceStep
 
 MIN_REQUEST_MATCH = 3
 _ISO_DATETIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].*)?", re.DOTALL)
@@ -130,13 +130,13 @@ def _walk(value: Any, path: Path = ()) -> Iterator[tuple[Path, Any]]:
             yield from _walk(v, (*path, i))
 
 
-def _strict_eq(a: Any, b: Any) -> bool:
+def strict_eq(a: Any, b: Any) -> bool:
     if type(a) is not type(b):
         return False
     if isinstance(a, dict):
-        return a.keys() == b.keys() and all(_strict_eq(a[k], b[k]) for k in a)
+        return a.keys() == b.keys() and all(strict_eq(a[k], b[k]) for k in a)
     if isinstance(a, list):
-        return len(a) == len(b) and all(_strict_eq(x, y) for x, y in zip(a, b, strict=True))
+        return len(a) == len(b) and all(strict_eq(x, y) for x, y in zip(a, b, strict=True))
     return bool(a == b)
 
 
@@ -228,7 +228,7 @@ def _holds(
             produced = fn(extract(step.result, path))
         except (LookupError, TypeError, ValueError):
             return False
-        if not _strict_eq(produced, value):
+        if not strict_eq(produced, value):
             return False
     return True
 
@@ -244,18 +244,46 @@ def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> 
     return None
 
 
+def _is_echo(dep: FromStep, values: Sequence[Any], traces: Sequence[Trace]) -> bool:
+    """True when the source step merely returned one of its own arguments."""
+    return all(
+        any(strict_eq(arg, value) for arg in trace.steps[dep.step].args.values())
+        for trace, value in zip(traces, values, strict=True)
+    )
+
+
 def _bind_one(
-    index: int, name: str, values: list[Any], traces: Sequence[Trace], table: _ParamTable
+    index: int,
+    step: TraceStep,
+    name: str,
+    values: list[Any],
+    traces: Sequence[Trace],
+    table: _ParamTable,
 ) -> Binding | None:
+    param: Param | None = None
     if all(isinstance(v, str) or _is_number(v) for v in values):
         param = _bind_request(name, values, traces, table)
-        if param is not None:
-            return param
+    dep: FromStep | None = None
     if not any(v is None or isinstance(v, bool) for v in values):
         dep = _bind_output(index, values, traces)
-        if dep is not None:
-            return dep
-    if len(traces) >= 2 and all(_strict_eq(values[0], v) for v in values[1:]):
+    # A user-typed value must not silently replace one the tools produced when a write is at
+    # stake, and vice versa. An echo of the producing step's own input is harmless.
+    ambiguous = (
+        param is not None
+        and dep is not None
+        and step.effect != "read"
+        and not _is_echo(dep, values, traces)
+    )
+    if ambiguous and dep is not None:
+        raise Refusal(
+            f"{step.tool}.{name}: ambiguous source, both the request and the output of "
+            f"step {dep.step} reproduce it"
+        )
+    if param is not None:
+        return param
+    if dep is not None:
+        return dep
+    if len(traces) >= 2 and all(strict_eq(values[0], v) for v in values[1:]):
         return Const(values[0])
     return None
 
@@ -279,7 +307,7 @@ def bind_arguments(traces: Sequence[Trace]) -> tuple[StepBinding, ...]:
         args: dict[str, Binding] = {}
         for name in step0.args:
             values = [s.args[name] for s in steps]
-            binding = _bind_one(i, name, values, traces, table)
+            binding = _bind_one(i, step0, name, values, traces, table)
             if binding is None:
                 raise Refusal(
                     f"{step0.tool}.{name}: value is not traceable to the request, an earlier "

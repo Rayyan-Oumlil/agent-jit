@@ -174,3 +174,46 @@ def test_extract_walks_dicts_and_lists_and_fails_loudly() -> None:
         extract(value, ("a", 3))
     with pytest.raises(LookupError):
         extract(value, ("a", "b"))
+
+
+def _amount_trace(order: str, amount: int, request: str) -> Trace:
+    return make_trace(
+        request,
+        ("get_order", {"order_id": order}, {"amount": amount, "order_id": order}, "read"),
+        ("refund_order", {"order_id": order, "amount": amount}, {"status": "ok"}, "write"),
+    )
+
+
+def test_write_argument_matching_request_and_tool_output_is_ambiguous() -> None:
+    traces = [
+        _amount_trace("8821", 125, "refund 125 for order 8821"),
+        _amount_trace("7730", 340, "refund 340 for order 7730"),
+    ]
+    with pytest.raises(Refusal, match=r"refund_order\.amount.*ambiguous"):
+        bind_arguments(traces)
+
+
+def test_write_argument_that_only_echoes_an_input_stays_a_request_param() -> None:
+    traces = [
+        _amount_trace("8821", 125, "refund order 8821"),
+        _amount_trace("7730", 340, "refund order 7730"),
+    ]
+    _, refund = bind_arguments(traces)
+    assert refund.args["order_id"] == Param("order_id", "str")
+
+
+def test_read_argument_matching_request_and_tool_output_prefers_the_request() -> None:
+    traces = [
+        make_trace(
+            "look at 8821 and 125",
+            ("get_order", {"order_id": "8821"}, {"amount": 125}, "read"),
+            ("peek", {"n": 125}, {}, "read"),
+        ),
+        make_trace(
+            "look at 7730 and 340",
+            ("get_order", {"order_id": "7730"}, {"amount": 340}, "read"),
+            ("peek", {"n": 340}, {}, "read"),
+        ),
+    ]
+    _, peek = bind_arguments(traces)
+    assert peek.args["n"] == Param("n", "int", "to_int")
