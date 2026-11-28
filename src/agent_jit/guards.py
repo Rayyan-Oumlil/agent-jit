@@ -84,14 +84,14 @@ def check(guard: Guard, result: Any) -> bool:
     raise ValueError(f"unknown guard kind: {kind!r}")
 
 
-def _nodes(value: Any, path: Path = ()) -> Iterator[Path]:
+def nodes(value: Any, path: Path = ()) -> Iterator[Path]:
     """Every path worth guarding: dict keys, and list index 0 only."""
     yield path
     if isinstance(value, dict):
         for k, v in value.items():
-            yield from _nodes(v, (*path, k))
+            yield from nodes(v, (*path, k))
     elif isinstance(value, list) and value:
-        yield from _nodes(value[0], (*path, 0))
+        yield from nodes(value[0], (*path, 0))
 
 
 def _node_guards(step: int, path: Path, values: list[Any], decisions: bool) -> list[Guard]:
@@ -149,7 +149,7 @@ def synthesize(traces: Sequence[Trace]) -> tuple[Guard, ...]:
     for i, step in enumerate(first.steps):
         if not all(t.steps[i].ok for t in traces):
             continue
-        for path in _nodes(step.result):
+        for path in nodes(step.result):
             try:
                 values = [extract(t.steps[i].result, path) for t in traces]
             except LookupError:
