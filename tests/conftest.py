@@ -74,3 +74,37 @@ def trace() -> Trace:
 @pytest.fixture
 def trace_with_object_result() -> Trace:
     return make_trace("x", ("t", {}, object(), "read"))
+
+
+def refund_trace(
+    order: str,
+    amount: int,
+    run_id: str = "r",
+    reason: str | None = None,
+    note: str | None = None,
+) -> Trace:
+    refund_args: dict[str, Any] = {"order_id": order, "amount": amount}
+    if reason is not None:
+        refund_args["reason"] = reason
+    if note is not None:
+        refund_args["note"] = note
+    return make_trace(
+        f"Refund order {order}",
+        ("get_order", {"order_id": order}, {"status": "delivered", "amount": amount}, "read"),
+        ("refund_order", refund_args, {"status": "refunded"}, "write"),
+        answer=f"Refunded {amount} for order {order}.",
+        run_id=run_id,
+    )
+
+
+@pytest.fixture
+def two_refunds() -> list[Trace]:
+    return [refund_trace("8821", 125, "a"), refund_trace("7730", 340, "b")]
+
+
+@pytest.fixture
+def two_refunds_with_reason() -> list[Trace]:
+    return [
+        refund_trace("8821", 125, "a", reason="damaged"),
+        refund_trace("7730", 340, "b", reason="damaged"),
+    ]

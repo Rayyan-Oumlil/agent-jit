@@ -1,0 +1,290 @@
+"""Argument binding: where did each tool argument come from?
+
+For every argument of every step, in order of preference: a value found in the request (a skill
+parameter), a value found in an earlier successful tool output (a data dependency), or a value
+equal in every trace (a constant). A binding must reproduce the argument in *every* trace;
+anything else raises ``Refusal``.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from agent_jit.ir import Effect, Refusal, Trace
+
+MIN_REQUEST_MATCH = 3
+_ISO_DATETIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].*)?", re.DOTALL)
+_INTEGER = re.compile(r"-?[0-9]+")
+
+Kind = Literal["str", "int", "float"]
+Path = tuple[str | int, ...]
+
+
+@dataclass(frozen=True)
+class Param:
+    name: str
+    kind: Kind
+    transform: str = "identity"
+
+
+@dataclass(frozen=True)
+class FromStep:
+    step: int
+    path: Path
+    transform: str = "identity"
+
+
+@dataclass(frozen=True)
+class Const:
+    value: Any
+
+
+Binding = Param | FromStep | Const
+
+
+@dataclass(frozen=True)
+class StepBinding:
+    tool: str
+    effect: Effect
+    args: Mapping[str, Binding]
+
+
+def _is_number(v: Any) -> bool:
+    return isinstance(v, int | float) and not isinstance(v, bool)
+
+
+def _to_int(v: Any) -> int:
+    if isinstance(v, bool) or not isinstance(v, int | str):
+        raise TypeError(f"to_int cannot convert {type(v).__name__}")
+    if isinstance(v, str) and not _INTEGER.fullmatch(v):
+        raise ValueError(f"not an integer: {v!r}")
+    return int(v)
+
+
+def _to_float(v: Any) -> float:
+    if isinstance(v, bool) or not isinstance(v, int | float | str):
+        raise TypeError(f"to_float cannot convert {type(v).__name__}")
+    out = float(v)
+    if not math.isfinite(out):
+        raise ValueError(f"not a finite number: {v!r}")
+    return out
+
+
+def _to_str(v: Any) -> str:
+    if isinstance(v, bool) or not isinstance(v, str | int | float):
+        raise TypeError(f"to_str cannot convert {type(v).__name__}")
+    return str(v)
+
+
+def _need_str(v: Any, name: str) -> str:
+    if not isinstance(v, str):
+        raise TypeError(f"{name} needs a string, got {type(v).__name__}")
+    return v
+
+
+def _iso_date(v: Any) -> str:
+    text = _need_str(v, "iso_date")
+    if not _ISO_DATETIME.fullmatch(text):
+        raise ValueError(f"not an ISO date or datetime: {text!r}")
+    return text[:10]
+
+
+TRANSFORMS: Mapping[str, Callable[[Any], Any]] = {
+    "identity": lambda v: v,
+    "to_int": _to_int,
+    "to_float": _to_float,
+    "to_str": _to_str,
+    "strip": lambda v: _need_str(v, "strip").strip(),
+    "lower": lambda v: _need_str(v, "lower").lower(),
+    "upper": lambda v: _need_str(v, "upper").upper(),
+    "iso_date": _iso_date,
+}
+
+
+def extract(value: Any, path: Path) -> Any:
+    """Follow ``path`` into nested dicts and lists; a missing step raises ``LookupError``."""
+    current = value
+    for key in path:
+        if isinstance(key, int) and not isinstance(key, bool):
+            if not isinstance(current, list) or not 0 <= key < len(current):
+                raise LookupError(f"missing path {path!r}")
+            current = current[key]
+        else:
+            if not isinstance(current, dict) or key not in current:
+                raise LookupError(f"missing path {path!r}")
+            current = current[key]
+    return current
+
+
+def _walk(value: Any, path: Path = ()) -> Iterator[tuple[Path, Any]]:
+    yield path, value
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from _walk(v, (*path, k))
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _walk(v, (*path, i))
+
+
+def _strict_eq(a: Any, b: Any) -> bool:
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_strict_eq(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_strict_eq(x, y) for x, y in zip(a, b, strict=True))
+    return bool(a == b)
+
+
+def _find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
+    """First occurrence of ``needle`` bounded by non-alphanumerics; returns the request's text."""
+    if len(needle) < MIN_REQUEST_MATCH:
+        return None
+    haystack = request.lower() if ignore_case else request
+    if len(haystack) != len(request):
+        return None
+    start = haystack.find(needle)
+    while start != -1:
+        end = start + len(needle)
+        left_ok = start == 0 or not request[start - 1].isalnum()
+        right_ok = end == len(request) or not request[end].isalnum()
+        if left_ok and right_ok:
+            return request[start:end]
+        start = haystack.find(needle, start + 1)
+    return None
+
+
+def _request_options(value: Any) -> list[tuple[str, Kind, str, bool]]:
+    """(transform, kind, needle, ignore_case) ways a scalar might appear in the request."""
+    if isinstance(value, str):
+        options: list[tuple[str, Kind, str, bool]] = [("identity", "str", value, False)]
+        if value == value.lower():
+            options.append(("lower", "str", value, True))
+        if value == value.upper():
+            options.append(("upper", "str", value, True))
+        return options
+    if isinstance(value, int) and not isinstance(value, bool):
+        return [("to_int", "int", str(value), False)]
+    if isinstance(value, float):
+        return [("to_float", "float", repr(value), False)]
+    return []
+
+
+class _ParamTable:
+    """Hands out parameters; the same request text and transform reuses one parameter."""
+
+    def __init__(self) -> None:
+        self._by_key: dict[tuple[str, str, tuple[str, ...]], Param] = {}
+        self._names: set[str] = set()
+
+    def get(self, name: str, kind: Kind, transform: str, texts: tuple[str, ...]) -> Param:
+        key = (kind, transform, texts)
+        if key in self._by_key:
+            return self._by_key[key]
+        unique, n = name, 1
+        while unique in self._names:
+            n += 1
+            unique = f"{name}_{n}"
+        param = Param(unique, kind, transform)
+        self._by_key[key] = param
+        self._names.add(unique)
+        return param
+
+
+def _bind_request(
+    name: str, values: Sequence[Any], traces: Sequence[Trace], table: _ParamTable
+) -> Param | None:
+    if not all(type(v) is type(values[0]) for v in values):
+        return None
+    for transform, kind, _, ignore_case in _request_options(values[0]):
+        texts: list[str] = []
+        for trace, value in zip(traces, values, strict=True):
+            needle = next(n for t, _, n, _ in _request_options(value) if t == transform)
+            found = _find_in_request(trace.request, needle, ignore_case)
+            if found is None:
+                break
+            texts.append(found)
+        else:
+            return table.get(name, kind, transform, tuple(texts))
+    return None
+
+
+def _holds(
+    j: int,
+    path: Path,
+    fn: Callable[[Any], Any],
+    values: Sequence[Any],
+    traces: Sequence[Trace],
+) -> bool:
+    for trace, value in zip(traces, values, strict=True):
+        step = trace.steps[j]
+        if not step.ok:
+            return False
+        try:
+            produced = fn(extract(step.result, path))
+        except (LookupError, TypeError, ValueError):
+            return False
+        if not _strict_eq(produced, value):
+            return False
+    return True
+
+
+def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> FromStep | None:
+    for j in range(index):
+        if not traces[0].steps[j].ok:
+            continue
+        for path, _ in _walk(traces[0].steps[j].result):
+            for transform, fn in TRANSFORMS.items():
+                if _holds(j, path, fn, values, traces):
+                    return FromStep(j, path, transform)
+    return None
+
+
+def _bind_one(
+    index: int, name: str, values: list[Any], traces: Sequence[Trace], table: _ParamTable
+) -> Binding | None:
+    if all(isinstance(v, str) or _is_number(v) for v in values):
+        param = _bind_request(name, values, traces, table)
+        if param is not None:
+            return param
+    if not any(v is None or isinstance(v, bool) for v in values):
+        dep = _bind_output(index, values, traces)
+        if dep is not None:
+            return dep
+    if len(traces) >= 2 and all(_strict_eq(values[0], v) for v in values[1:]):
+        return Const(values[0])
+    return None
+
+
+def bind_arguments(traces: Sequence[Trace]) -> tuple[StepBinding, ...]:
+    if not traces:
+        raise Refusal("no traces to bind")
+    first = traces[0]
+    sequence = tuple(s.tool for s in first.steps)
+    for t in traces[1:]:
+        if tuple(s.tool for s in t.steps) != sequence:
+            raise Refusal(f"tool sequence differs in run {t.run_id}")
+    table = _ParamTable()
+    bound: list[StepBinding] = []
+    for i, step0 in enumerate(first.steps):
+        steps = [t.steps[i] for t in traces]
+        if any(s.effect != step0.effect for s in steps):
+            raise Refusal(f"{step0.tool}: effect differs across traces")
+        if any(set(s.args) != set(step0.args) for s in steps):
+            raise Refusal(f"{step0.tool}: argument names differ across traces")
+        args: dict[str, Binding] = {}
+        for name in step0.args:
+            values = [s.args[name] for s in steps]
+            binding = _bind_one(i, name, values, traces, table)
+            if binding is None:
+                raise Refusal(
+                    f"{step0.tool}.{name}: value is not traceable to the request, an earlier "
+                    "tool output, or a constant seen in at least two traces"
+                )
+            args[name] = binding
+        bound.append(StepBinding(step0.tool, step0.effect, args))
+    return tuple(bound)
