@@ -8,7 +8,7 @@ from agent_jit.ir import Trace
 
 # A starting estimate used before any router call has been observed. It is a configurable
 # default, not a measurement.
-DEFAULT_ROUTER_TOKENS = 150
+DEFAULT_ROUTER_TOKENS = 100
 
 
 def worth_compiling(traces: Sequence[Trace], router_tokens: int) -> bool:

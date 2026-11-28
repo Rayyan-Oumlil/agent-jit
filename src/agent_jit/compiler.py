@@ -349,8 +349,7 @@ def compile_branched(
     used = tuple(dict.fromkeys(t for key in keys for t in key))
     hashes = {t: schema_hash(by_name[t]) for t in used if t in by_name}
     guard_defs = [_guards_source(_shared_prefix_guards(per_group, split), "GUARDS_P")] + [
-        _guards_source(tuple(g for g in pg if g.step >= split), f"GUARDS_{k}")
-        for k, pg in enumerate(per_group)
+        _guards_source(pg, f"GUARDS_{k}") for k, pg in enumerate(per_group)
     ]
     signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
     source = (

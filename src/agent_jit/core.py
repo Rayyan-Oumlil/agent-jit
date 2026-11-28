@@ -3,22 +3,26 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
-from agent_jit.compiler import CompiledSkill, compile_skill
+from agent_jit.compiler import CompiledSkill, compile_branched, compile_skill, skill_is_current
 from agent_jit.ir import OutcomeUnknown, Refusal, Trace, TraceStep
 from agent_jit.journal import Journal, JournaledTools
+from agent_jit.roi import DEFAULT_ROUTER_TOKENS, worth_compiling
 from agent_jit.router import Route, route
 from agent_jit.runtime import execute, synthetic_history
 from agent_jit.slicer import slice_trace
+from agent_jit.stats import CircuitBreaker, RunStats, StatsBook
 from agent_jit.store import TraceStore
 from agent_jit.tools import Agent, LLMClient, ToolCaller, schema_hash
 from agent_jit.tracer import RecordingLLM, RecordingTools
 
 SuccessCheck = Callable[[Trace], bool]
+GroupKey = tuple[str, ...]
+SkillKey = tuple[GroupKey, ...]
 
 
 @dataclass(frozen=True)
@@ -39,11 +43,15 @@ class AgentJIT:
         db_path: str | Path,
         min_support: int = 2,
         skills_dir: str | Path = ".agent_jit/skills",
+        router_token_estimate: int | None = None,
+        breaker: CircuitBreaker | None = None,
     ) -> None:
         self._store = TraceStore(db_path)
         self._journal = Journal(db_path)
         self._min_support = min_support
         self._skills_dir = Path(skills_dir)
+        self._router_token_estimate = router_token_estimate
+        self._breaker = breaker
 
     def wrap(
         self,
@@ -61,6 +69,8 @@ class AgentJIT:
             self._journal,
             self._min_support,
             self._skills_dir,
+            self._router_token_estimate,
+            self._breaker if self._breaker is not None else CircuitBreaker(),
         )
 
 
@@ -77,6 +87,8 @@ class Wrapped:
         journal: Journal,
         min_support: int,
         skills_dir: Path,
+        router_token_estimate: int | None = None,
+        breaker: CircuitBreaker | None = None,
     ) -> None:
         self._agent = agent
         self._llm = llm
@@ -86,10 +98,20 @@ class Wrapped:
         self._journal = journal
         self._min_support = min_support
         self._skills_dir = skills_dir
-        self._skills: dict[tuple[str, ...], CompiledSkill] = {}
-        self._attempted: dict[tuple[str, ...], int] = {}
+        self._estimate = router_token_estimate
+        self._breaker = breaker if breaker is not None else CircuitBreaker()
+        self._skills: dict[SkillKey, CompiledSkill] = {}
+        self._groups: dict[GroupKey, list[Trace]] = {}
+        self._loaded = False
+        self._attempted: dict[str, object] = {}
+        self._made = 0
+        self._router_spent = 0
+        self._router_calls = 0
+        self._stats = StatsBook()
         self._refusals: list[str] = []
         self._problems: list[str] = []
+        self._skipped: dict[SkillKey, str] = {}
+        self._disabled: dict[str, str] = {}
 
     @property
     def refusals(self) -> tuple[str, ...]:
@@ -102,13 +124,49 @@ class Wrapped:
         writes have happened, so the caller must still get its result)."""
         return tuple(self._problems)
 
+    @property
+    def stats(self) -> RunStats:
+        return self._stats.snapshot()
+
+    @property
+    def disabled(self) -> tuple[str, ...]:
+        """Skills switched off, with the reason: a tool schema changed or the breaker tripped."""
+        return tuple(f"{name}: {why}" for name, why in self._disabled.items())
+
+    @property
+    def skipped(self) -> tuple[str, ...]:
+        """Groups the ROI gate declined to compile."""
+        return tuple(self._skipped.values())
+
     async def run(self, request: str) -> RunResult:
-        routed, router_tokens = await route(self._llm, request, tuple(self._skills.values()))
+        offered = self._offered()
+        routed, router_tokens = await route(self._llm, request, offered)
+        if offered:
+            self._router_spent += router_tokens
+            self._router_calls += 1
         run_id = uuid.uuid4().hex
         tools = JournaledTools(self._tools, self._journal, run_id)
         if routed is None:
-            return await self._run_plain(request, run_id, tools, router_tokens)
-        return await self._run_compiled(routed, request, run_id, tools, router_tokens)
+            result = await self._run_plain(request, run_id, tools, router_tokens)
+        else:
+            result = await self._run_compiled(routed, request, run_id, tools, router_tokens)
+            self._breaker.record(routed.skill.name, result.path == "fallback")
+        self._stats.add(result)
+        return result
+
+    def _offered(self) -> tuple[CompiledSkill, ...]:
+        """Skills the router may pick: current schemas and a breaker that has not tripped."""
+        specs = self._tools.specs()
+        offered = []
+        for skill in self._skills.values():
+            if not skill_is_current(skill, specs):
+                self._disabled[skill.name] = "a tool schema changed since it was compiled"
+            elif self._breaker.tripped(skill.name):
+                self._disabled[skill.name] = "it fell back too often (circuit breaker)"
+            else:
+                self._disabled.pop(skill.name, None)
+                offered.append(skill)
+        return tuple(offered)
 
     async def _run_plain(
         self, request: str, run_id: str, tools: JournaledTools, router_tokens: int
@@ -158,6 +216,8 @@ class Wrapped:
             return False
         return True
 
+    # ------------------------------------------------------------------ compilation
+
     def _compile_quietly(self, trace: Trace) -> None:
         """Compile, but never let that break a run whose tools already ran."""
         try:
@@ -165,33 +225,131 @@ class Wrapped:
         except Exception as exc:
             self._problems.append(f"run {trace.run_id}: compile step failed: {exc!r}")
 
-    def _maybe_compile(self, trace: Trace) -> None:
+    def _router_estimate(self) -> int:
+        if self._estimate is not None:
+            return self._estimate
+        if self._router_calls:
+            return round(self._router_spent / self._router_calls)
+        return DEFAULT_ROUTER_TOKENS
+
+    def _add_to_groups(self, trace: Trace) -> GroupKey:
+        """Keep successful traces grouped in memory; the store is read once, not every run."""
         key = _group_key(trace)
-        if not key or key in self._skills:
+        if not self._loaded:
+            self._loaded = True
+            for old in self._store.successful():
+                if old.run_id != trace.run_id:
+                    self._groups.setdefault(_group_key(old), []).append(old)
+        self._groups.setdefault(key, []).append(trace)
+        return key
+
+    def _maybe_compile(self, trace: Trace) -> None:
+        key = self._add_to_groups(trace)
+        if not key:
             return
-        group = [t for t in self._store.successful() if _group_key(t) == key]
-        if len(group) < self._min_support or self._attempted.get(key) == len(group):
+        hashes = {s.name: schema_hash(s) for s in self._tools.specs()}
+        family: dict[GroupKey, list[Trace]] = {}
+        for k, group in self._groups.items():
+            fresh = [t for t in group if _is_fresh(t, hashes)]
+            if k and k[0] == key[0] and len(fresh) >= self._min_support:
+                family[k] = fresh
+        if not family:
             return
-        self._attempted[key] = len(group)
-        name = f"skill_{len(self._skills) + 1}"
+        covered = self._covered(key[0])
+        signature = (
+            tuple(sorted(hashes.items())),
+            tuple(sorted((k, len(v)) for k, v in family.items())),
+        )
+        if set(family) <= covered or self._attempted.get(key[0]) == signature:
+            return
+        self._attempted[key[0]] = signature
+        if len(family) >= 2 and self._compile_family(family):
+            return
+        for k, traces in family.items():
+            if k in covered:
+                continue
+            if any(other != k and other[: len(k)] == k for other in family):
+                self._refusals.append(f"{' -> '.join(k)}: ambiguous, a strict prefix of another")
+                continue
+            self._compile_group(k, traces)
+
+    def _covered(self, first_tool: str) -> set[GroupKey]:
+        """Groups an up-to-date skill already handles, tripped or not."""
+        specs = self._tools.specs()
+        covered: set[GroupKey] = set()
+        for skill_key, skill in self._skills.items():
+            # A tripped skill still counts: recompiling the same traces would only re-trip it.
+            if skill_is_current(skill, specs) and skill_key[0][0] == first_tool:
+                covered.update(skill_key)
+        return covered
+
+    def _worth_it(self, keys: SkillKey, traces: Sequence[Trace]) -> bool:
+        estimate = self._router_estimate()
+        if worth_compiling(traces, estimate):
+            self._skipped.pop(keys, None)
+            return True
+        label = " | ".join(" -> ".join(k) for k in keys)
+        self._skipped[keys] = f"{label}: inner-loop tokens do not exceed the router estimate"
+        return False
+
+    def _compile_family(self, family: dict[GroupKey, list[Trace]]) -> bool:
+        keys = tuple(family)
+        groups = list(family.values())
+        if not self._worth_it(keys, [t for g in groups for t in g]):
+            return True  # declined on cost: do not also compile the members one by one
+        name = f"skill_{self._made + 1}"
         try:
-            skill = compile_skill(group, name, self._min_support)
+            skill = compile_branched(groups, name, self._min_support, self._tools.specs())
+        except Refusal as exc:
+            self._refusals.append(f"{' | '.join(' -> '.join(k) for k in keys)}: {exc}")
+            return False
+        except Exception as exc:
+            self._refusals.append(
+                f"{' | '.join(' -> '.join(k) for k in keys)}: unexpected: {exc!r}"
+            )
+            return False
+        self._install(keys, skill)
+        return True
+
+    def _compile_group(self, key: GroupKey, traces: list[Trace]) -> None:
+        if not self._worth_it((key,), traces):
+            return
+        name = f"skill_{self._made + 1}"
+        try:
+            skill = compile_skill(traces, name, self._min_support, self._tools.specs())
         except Refusal as exc:
             self._refusals.append(f"{' -> '.join(key)}: {exc}")
             return
         except Exception as exc:
             self._refusals.append(f"{' -> '.join(key)}: unexpected error while compiling: {exc!r}")
             return
-        self._skills[key] = skill
+        self._install((key,), skill)
+
+    def _install(self, keys: SkillKey, skill: CompiledSkill) -> None:
+        self._made += 1
+        first = keys[0][0]
+        for old_keys in [k for k in self._skills if k[0][0] == first and set(k) & set(keys)]:
+            old = self._skills.pop(old_keys)
+            self._disabled.pop(old.name, None)
+            (self._skills_dir / f"{old.name}.py").unlink(missing_ok=True)
+        self._skills[keys] = skill
         try:
             self._skills_dir.mkdir(parents=True, exist_ok=True)
-            (self._skills_dir / f"{name}.py").write_text(skill.source, encoding="utf-8")
+            (self._skills_dir / f"{skill.name}.py").write_text(skill.source, encoding="utf-8")
         except OSError as exc:
-            self._problems.append(f"skill {name} kept in memory but not written to disk: {exc}")
+            self._problems.append(f"skill {skill.name} kept in memory but not written: {exc}")
 
 
-def _group_key(trace: Trace) -> tuple[str, ...]:
+def _group_key(trace: Trace) -> GroupKey:
     return tuple(step.tool for step in slice_trace(trace).steps)
+
+
+def _is_fresh(trace: Trace, hashes: dict[str, str]) -> bool:
+    """True when every tool the run used still has the schema it had then."""
+    return all(
+        step.tool in trace.schemas and trace.schemas[step.tool] == hashes.get(step.tool)
+        for step in trace.steps
+    )
 
 
 def _renumbered(

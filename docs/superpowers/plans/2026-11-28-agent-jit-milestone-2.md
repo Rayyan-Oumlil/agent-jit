@@ -101,7 +101,7 @@ def test_stats_book_sums_every_token_category(): ...
 
 **Files:** Create: `src/agent_jit/roi.py`; Test: `tests/unit/test_roi.py`
 
-**Interfaces — Produces:** `DEFAULT_ROUTER_TOKENS = 150` (a configurable default, not a measurement; the README says so); `worth_compiling(traces: Sequence[Trace], router_tokens: int) -> bool`: true when the mean of `Trace.tokens` is strictly greater than `router_tokens`; false for no traces, `router_tokens < 0` raises `ValueError`.
+**Interfaces — Produces:** `DEFAULT_ROUTER_TOKENS = 100` (a configurable default, not a measurement; the README says so); `worth_compiling(traces: Sequence[Trace], router_tokens: int) -> bool`: true when the mean of `Trace.tokens` is strictly greater than `router_tokens`; false for no traces, `router_tokens < 0` raises `ValueError`.
 
 - [ ] **Step 1: Write the failing tests**
 

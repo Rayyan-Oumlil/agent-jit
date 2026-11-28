@@ -40,6 +40,7 @@ class Context:
     def __init__(self, tools: ToolCaller) -> None:
         self._tools = tools
         self._done: list[TraceStep] = []
+        self._rechecked: set[int] = set()
 
     @property
     def done(self) -> tuple[TraceStep, ...]:
@@ -48,6 +49,7 @@ class Context:
     async def call(
         self, index: int, tool: str, args: Mapping[str, Any], guards: Sequence[Guard]
     ) -> Any:
+        self._recheck_earlier(index, guards)
         effect = self._tools.spec(tool).effect
         frozen = copy.deepcopy(dict(args))
         try:
@@ -69,6 +71,17 @@ class Context:
             if guard.step == index and not check(guard, result):
                 raise GuardViolation(guard)
         return result
+
+    def _recheck_earlier(self, index: int, guards: Sequence[Guard]) -> None:
+        """Before a step runs, check its guards that concern steps already done.
+
+        A branch's own invariants on the shared steps must hold before any branch tool runs.
+        """
+        for guard in guards:
+            if guard.step < index and id(guard) not in self._rechecked:
+                self._rechecked.add(id(guard))
+                if not check(guard, self._done[guard.step].result):
+                    raise GuardViolation(guard)
 
     def fail(self, message: str) -> NoReturn:
         raise ExecFailure(message)
