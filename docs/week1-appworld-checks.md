@@ -29,3 +29,19 @@ The leaderboard shows strong open and closed models far above the paper's GPT-4o
 48.8% (top self-reported entries are above 90%; unverified submissions). Task success should not be
 the bottleneck for a recent model. Running 10 tasks with 2-3 candidate models costs API money:
 proposal pending, with model names, call counts and a cost estimate, before anything is run.
+
+## Run results (2026-11-29, local install, no API spend)
+Installed `appworld` 0.1.3.post1 (PyPI) in a venv outside the repo, Python 3.11.9, Windows 11.
+`appworld install` and `appworld download data` succeeded; data is 178 MB.
+
+| Finding | Evidence |
+|---|---|
+| Correction to check 2: the PyPI release has no `world.mcp` | `AppWorld` object has no `mcp` attribute; no "mcp" in the package source. The README's MCP support is not in 0.1.3.post1. |
+| Function-calling docs do exist | `data/api_docs/function_calling/*.json`: 457 tools over 11 apps (spotify 91, amazon 66, splitwise 65, todoist 56, venmo 54, gmail 42, phone 30, file_system 26, simple_note 17, supervisor 6, api_docs 4). |
+| The full tool list is too big for a small local model | 290,477 characters of schema in total; spotify alone is 54,874 characters. Local models were screened at `num_ctx` 4096. |
+| Each task allows all 11 apps | Train task `82e2fac_1` lists all 11 in `allowed_apps`, so app filtering needs a router step. |
+| Windows needs `timeout_seconds=None` | `AppWorld.execute` calls `signal.SIGALRM`, which Windows lacks. Passing `timeout_seconds=None` works. |
+| Splits | train 90 tasks, dev 57 tasks. |
+
+Not run: any model on any task. Check 1 (10 tasks, 2-3 models) is still open; with local models it costs no API money, but
+the tool-list size above means the adapter needs app filtering or a code-writing agent first.
