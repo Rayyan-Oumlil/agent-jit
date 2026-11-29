@@ -5,7 +5,8 @@ tasks it repeats, and compiles them into guarded Python code that runs without t
 When a guard fails mid-run, it hands the job back to the agent as already-executed tool history, and
 a journal at the tool boundary stops a write from running twice.
 
-> **Status: milestone 3 of 3, in progress.** An end-to-end toy demo works with a mock LLM and no API
+> **Status: milestones 1 to 3 are on `main`; milestone 4 (property and chaos tests, ablations,
+> payback chart, write-up) is in progress.** An end-to-end toy demo works with a mock LLM and no API
 > key. The evaluation harness (AppWorld adapter, baselines, metrics) runs on a mock LLM, a local
 > model and Haiku 5.5. On AppWorld nothing compiled (no savings). On a repeated-request support-desk
 > workload agent-jit used fewer tokens at equal success; every number, its caveats and its command are
@@ -49,7 +50,9 @@ Payback chart (Haiku, three seeds; cumulative net tokens, compile cost included,
 Regenerate with `python benchmarks/plot_payback.py`. The curves flatten once skills compile; the
 dollar saving is smaller than this token view suggests (see the results doc).
 
-Details and caveats: [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
+Also: ablations of the safety rules in [docs/ablations.md](docs/ablations.md), a write-up in
+[docs/blog-post.md](docs/blog-post.md), and details and caveats in
+[docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
 
 ## Try it (no API key)
 
