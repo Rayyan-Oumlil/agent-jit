@@ -6,9 +6,10 @@ When a guard fails mid-run, it hands the job back to the agent as already-execut
 a journal at the tool boundary stops a write from running twice.
 
 > **Status: milestone 3 of 3, in progress.** An end-to-end toy demo works with a mock LLM and no API
-> key. The evaluation harness (AppWorld adapter, baselines, metrics) exists and runs on a mock LLM;
-> **nothing has been measured against a real hosted model yet**, so there is no savings result in this
-> README. The only measurements so far are the local-model screens listed under "Evaluation".
+> key. The evaluation harness (AppWorld adapter, baselines, metrics) runs on a mock LLM, a local
+> model and Haiku 5.5. On AppWorld nothing compiled (no savings). On a repeated-request support-desk
+> workload agent-jit used fewer tokens at equal success; every number, its caveats and its command are
+> under "Evaluation" and in [docs/support-desk-results.md](docs/support-desk-results.md).
 > Design: [docs/PLAN.md](docs/PLAN.md) and
 > [docs/superpowers/specs/2026-11-28-agent-jit-design.md](docs/superpowers/specs/2026-11-28-agent-jit-design.md).
 
@@ -40,8 +41,8 @@ Measured so far, with the command that reproduces each:
 | AppWorld facts: 457 function-calling tools, 256,659 characters of schema, train 90 / dev 57 tasks, scorer accepts the known answer | see the JSON | `python benchmarks/appworld_facts.py` |
 | Three local models (gemma4:e4b, qwen3.5:9b, nemotron-3-nano:4b) on 10 AppWorld train tasks each | 0/30 passed | `python benchmarks/appworld_check1.py --models gemma4:e4b qwen3.5:9b nemotron-3-nano:4b` (inside the AppWorld venv) |
 | Haiku 5.5 on 5 AppWorld scenarios x 3 tasks, plain agent vs agent-jit | 12/15 passed by both; agent-jit compiled 0 skills (no savings result), see the diagnosis | `python benchmarks/appworld_eval.py --llm haiku --scenarios 5 --systems plain jit --budget-usd 1.0`; details in [docs/appworld-results.md](docs/appworld-results.md) |
-| Support-desk workload (36 requests, 6 types), gemma4:e4b, plain vs agent-jit | plain 32/36, 39,534 tokens; jit 34/36, 42% hit, 30,111 tokens (-24%); loose caches 8/36 | `python benchmarks/support_desk_eval.py --llm ollama --model gemma4:e4b`; details in [docs/support-desk-results.md](docs/support-desk-results.md) |
-| Same workload on Haiku 5.5, 3 seeds, plain vs agent-jit | 108/108 for both; tokens 99,252 vs 77,163 on average (-22%, range -14% to -33%); about $0.04 spent | `python benchmarks/support_desk_eval.py --llm haiku --budget-usd 0.15 --systems plain jit --seed 11` (also 12, 13) |
+| Support-desk workload (36 requests, 6 types), gemma4:e4b, plain vs agent-jit | plain 31/36, 38,976 tokens; jit 33/36, 39% hit, 30,458 tokens (-22%); loose caches 8/36 | `python benchmarks/support_desk_eval.py --llm ollama --model gemma4:e4b`; details in [docs/support-desk-results.md](docs/support-desk-results.md) |
+| Same workload on Haiku 5.5, 3 seeds, plain vs agent-jit | 108/108 for both; tokens 99,326 vs 75,016 on average (-24%, range -19% to -33%), but estimated dollars only about -6% (range -4.5% to -8%) because most tokens are cheap cache reads; about $0.04 per pass | `python benchmarks/support_desk_eval.py --llm haiku --budget-usd 0.15 --systems plain jit --seed 11` (also 12, 13) |
 
 Details and caveats: [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
 
@@ -145,11 +146,16 @@ async def run(ctx, *, order_id):
   than a decision) or when a write happens before the branch value is read.
 - Branches need a categorical discriminator: a boolean or a short, digit-free string read in a step
   before the groups diverge. A request kind whose tool sequence is a strict prefix of another's
-  cannot be separated and is refused as ambiguous. A skill compiled for one kind can capture the
-  other kind's requests until the router declines them; fallback runs are never compiled.
+  cannot be separated and is refused as ambiguous. The router runs a skill only for a request whose
+  wording (with parameter values masked) matches one it was learned from, and a branched skill with
+  a writing branch is refused unless all its groups were worded alike, so a paraphrase goes to the
+  plain agent. Fallback runs are never compiled.
 - Loops over lists are not compiled. A *read* argument may be taken from a list item past the first
   (for example the password of one account in a list of accounts); the item's fields are then guarded
-  so a reordered list fails a guard. A *write* argument is never taken from a later list item.
+  so a reordered list fails a guard. This is refused unless some field of the item is identical in
+  every trace. The item is still found by position: if two items share that identifying value, the
+  guard cannot tell them apart (a known limitation). A *write* argument is never taken from a later
+  list item directly.
 - A value the model computed itself (a maximum, a sum, a choice among items) is not traceable to any
   tool output, so a step that passes it on is refused.
 - Retried runs (a failed step followed by a retry) are not compiled.
@@ -164,8 +170,8 @@ async def run(ctx, *, order_id):
 
 ## Results
 
-None yet. Numbers will appear here only when a script in `benchmarks/` produced them, together with
-the command to reproduce them and the tokens the compiler spent.
+See the measured-results table under "Evaluation" above. Every number there comes from a script in
+`benchmarks/` with its command; the compiler spends no tokens (it is deterministic Python).
 
 ## Development
 
