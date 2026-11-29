@@ -1,0 +1,533 @@
+[
+ {
+  "model": "nemotron-3-nano:4b",
+  "tasks": [
+   {
+    "task_id": "82e2fac_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 5,
+    "tool_calls": 1,
+    "tool_errors": 1,
+    "nudges": 3,
+    "max_prompt_tokens": 8194,
+    "eval_tokens": 2387,
+    "seconds": 41.6,
+    "error": ""
+   },
+   {
+    "task_id": "6104387_1",
+    "apps": [
+     "file_system",
+     "spotify"
+    ],
+    "n_tools": 127,
+    "success": false,
+    "finished": false,
+    "turns": 4,
+    "tool_calls": 0,
+    "tool_errors": 0,
+    "nudges": 3,
+    "max_prompt_tokens": 8194,
+    "eval_tokens": 2737,
+    "seconds": 33.7,
+    "error": ""
+   },
+   {
+    "task_id": "287e338_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 6,
+    "tool_calls": 2,
+    "tool_errors": 2,
+    "nudges": 3,
+    "max_prompt_tokens": 8194,
+    "eval_tokens": 2592,
+    "seconds": 40.9,
+    "error": ""
+   },
+   {
+    "task_id": "d0b1f43_1",
+    "apps": [
+     "venmo"
+    ],
+    "n_tools": 64,
+    "success": false,
+    "finished": true,
+    "turns": 7,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "nudges": 0,
+    "max_prompt_tokens": 12776,
+    "eval_tokens": 416,
+    "seconds": 22.2,
+    "error": ""
+   },
+   {
+    "task_id": "34d9492_1",
+    "apps": [
+     "file_system"
+    ],
+    "n_tools": 36,
+    "success": false,
+    "finished": false,
+    "turns": 11,
+    "tool_calls": 7,
+    "tool_errors": 5,
+    "nudges": 3,
+    "max_prompt_tokens": 8170,
+    "eval_tokens": 356,
+    "seconds": 30.5,
+    "error": ""
+   },
+   {
+    "task_id": "229360a_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 5,
+    "tool_calls": 1,
+    "tool_errors": 1,
+    "nudges": 3,
+    "max_prompt_tokens": 8194,
+    "eval_tokens": 2393,
+    "seconds": 35.0,
+    "error": ""
+   },
+   {
+    "task_id": "ccb4494_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 5,
+    "tool_calls": 1,
+    "tool_errors": 1,
+    "nudges": 3,
+    "max_prompt_tokens": 8194,
+    "eval_tokens": 2416,
+    "seconds": 35.1,
+    "error": ""
+   },
+   {
+    "task_id": "07b42fd_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 4,
+    "tool_calls": 0,
+    "tool_errors": 0,
+    "nudges": 3,
+    "max_prompt_tokens": 8194,
+    "eval_tokens": 2577,
+    "seconds": 32.0,
+    "error": ""
+   },
+   {
+    "task_id": "302c169_1",
+    "apps": [
+     "phone"
+    ],
+    "n_tools": 40,
+    "success": false,
+    "finished": true,
+    "turns": 12,
+    "tool_calls": 10,
+    "tool_errors": 2,
+    "nudges": 2,
+    "max_prompt_tokens": 10768,
+    "eval_tokens": 588,
+    "seconds": 33.9,
+    "error": ""
+   },
+   {
+    "task_id": "6ea6792_1",
+    "apps": [
+     "venmo"
+    ],
+    "n_tools": 64,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 11,
+    "tool_errors": 9,
+    "nudges": 1,
+    "max_prompt_tokens": 12953,
+    "eval_tokens": 321,
+    "seconds": 30.7,
+    "error": ""
+   }
+  ],
+  "successes": 0
+ },
+ {
+  "model": "gemma4:e4b",
+  "tasks": [
+   {
+    "task_id": "82e2fac_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 8,
+    "tool_calls": 7,
+    "tool_errors": 2,
+    "nudges": 1,
+    "max_prompt_tokens": 12488,
+    "eval_tokens": 762,
+    "seconds": 29.9,
+    "error": ""
+   },
+   {
+    "task_id": "6104387_1",
+    "apps": [
+     "file_system",
+     "spotify"
+    ],
+    "n_tools": 127,
+    "success": false,
+    "finished": true,
+    "turns": 9,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "nudges": 1,
+    "max_prompt_tokens": 16204,
+    "eval_tokens": 705,
+    "seconds": 26.9,
+    "error": ""
+   },
+   {
+    "task_id": "287e338_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 6,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "nudges": 0,
+    "max_prompt_tokens": 12067,
+    "eval_tokens": 233,
+    "seconds": 14.8,
+    "error": ""
+   },
+   {
+    "task_id": "d0b1f43_1",
+    "apps": [
+     "venmo"
+    ],
+    "n_tools": 64,
+    "success": false,
+    "finished": true,
+    "turns": 7,
+    "tool_calls": 6,
+    "tool_errors": 1,
+    "nudges": 1,
+    "max_prompt_tokens": 8399,
+    "eval_tokens": 1004,
+    "seconds": 21.6,
+    "error": ""
+   },
+   {
+    "task_id": "34d9492_1",
+    "apps": [
+     "file_system"
+    ],
+    "n_tools": 36,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "nudges": 2,
+    "max_prompt_tokens": 8040,
+    "eval_tokens": 2196,
+    "seconds": 37.1,
+    "error": ""
+   },
+   {
+    "task_id": "229360a_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "nudges": 2,
+    "max_prompt_tokens": 15564,
+    "eval_tokens": 2002,
+    "seconds": 36.3,
+    "error": ""
+   },
+   {
+    "task_id": "ccb4494_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 9,
+    "tool_calls": 13,
+    "tool_errors": 2,
+    "nudges": 1,
+    "max_prompt_tokens": 13552,
+    "eval_tokens": 1106,
+    "seconds": 25.2,
+    "error": ""
+   },
+   {
+    "task_id": "07b42fd_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 6,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "nudges": 1,
+    "max_prompt_tokens": 11784,
+    "eval_tokens": 415,
+    "seconds": 15.8,
+    "error": ""
+   },
+   {
+    "task_id": "302c169_1",
+    "apps": [
+     "phone"
+    ],
+    "n_tools": 40,
+    "success": false,
+    "finished": true,
+    "turns": 12,
+    "tool_calls": 11,
+    "tool_errors": 0,
+    "nudges": 1,
+    "max_prompt_tokens": 7042,
+    "eval_tokens": 956,
+    "seconds": 30.9,
+    "error": ""
+   },
+   {
+    "task_id": "6ea6792_1",
+    "apps": [
+     "venmo"
+    ],
+    "n_tools": 64,
+    "success": false,
+    "finished": true,
+    "turns": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "nudges": 1,
+    "max_prompt_tokens": 8790,
+    "eval_tokens": 788,
+    "seconds": 25.4,
+    "error": ""
+   }
+  ],
+  "successes": 0
+ },
+ {
+  "model": "qwen3.5:9b",
+  "tasks": [
+   {
+    "task_id": "82e2fac_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "nudges": 2,
+    "max_prompt_tokens": 16321,
+    "eval_tokens": 1296,
+    "seconds": 75.5,
+    "error": ""
+   },
+   {
+    "task_id": "6104387_1",
+    "apps": [
+     "file_system",
+     "spotify"
+    ],
+    "n_tools": 127,
+    "success": false,
+    "finished": false,
+    "turns": 0,
+    "tool_calls": 0,
+    "tool_errors": 0,
+    "nudges": 0,
+    "max_prompt_tokens": 0,
+    "eval_tokens": 0,
+    "seconds": 4.3,
+    "error": "RuntimeError: HTTP 400: b'{\"error\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in settings, or use a model with a longer context length\"}'"
+   },
+   {
+    "task_id": "287e338_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 6,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "nudges": 0,
+    "max_prompt_tokens": 15460,
+    "eval_tokens": 516,
+    "seconds": 26.5,
+    "error": ""
+   },
+   {
+    "task_id": "d0b1f43_1",
+    "apps": [
+     "venmo"
+    ],
+    "n_tools": 64,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 12,
+    "tool_errors": 1,
+    "nudges": 0,
+    "max_prompt_tokens": 15134,
+    "eval_tokens": 2928,
+    "seconds": 99.8,
+    "error": ""
+   },
+   {
+    "task_id": "34d9492_1",
+    "apps": [
+     "file_system"
+    ],
+    "n_tools": 36,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 27,
+    "tool_errors": 1,
+    "nudges": 0,
+    "max_prompt_tokens": 11929,
+    "eval_tokens": 4506,
+    "seconds": 134.6,
+    "error": ""
+   },
+   {
+    "task_id": "229360a_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "nudges": 1,
+    "max_prompt_tokens": 16351,
+    "eval_tokens": 1234,
+    "seconds": 57.1,
+    "error": ""
+   },
+   {
+    "task_id": "ccb4494_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": false,
+    "turns": 10,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "nudges": 3,
+    "max_prompt_tokens": 16360,
+    "eval_tokens": 1696,
+    "seconds": 65.9,
+    "error": ""
+   },
+   {
+    "task_id": "07b42fd_1",
+    "apps": [
+     "spotify"
+    ],
+    "n_tools": 101,
+    "success": false,
+    "finished": true,
+    "turns": 8,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "nudges": 0,
+    "max_prompt_tokens": 15515,
+    "eval_tokens": 908,
+    "seconds": 40.0,
+    "error": ""
+   },
+   {
+    "task_id": "302c169_1",
+    "apps": [
+     "phone"
+    ],
+    "n_tools": 40,
+    "success": false,
+    "finished": false,
+    "turns": 11,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "nudges": 3,
+    "max_prompt_tokens": 11055,
+    "eval_tokens": 4541,
+    "seconds": 132.4,
+    "error": ""
+   },
+   {
+    "task_id": "6ea6792_1",
+    "apps": [
+     "venmo"
+    ],
+    "n_tools": 64,
+    "success": false,
+    "finished": false,
+    "turns": 12,
+    "tool_calls": 12,
+    "tool_errors": 1,
+    "nudges": 0,
+    "max_prompt_tokens": 12372,
+    "eval_tokens": 1830,
+    "seconds": 70.3,
+    "error": ""
+   }
+  ],
+  "successes": 0
+ }
+]

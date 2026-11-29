@@ -43,5 +43,31 @@ Installed `appworld` 0.1.3.post1 (PyPI) in a venv outside the repo, Python 3.11.
 | Windows needs `timeout_seconds=None` | `AppWorld.execute` calls `signal.SIGALRM`, which Windows lacks. Passing `timeout_seconds=None` works. |
 | Splits | train 90 tasks, dev 57 tasks. |
 
-Not run: any model on any task. Check 1 (10 tasks, 2-3 models) is still open; with local models it costs no API money, but
-the tool-list size above means the adapter needs app filtering or a code-writing agent first.
+
+## Check 1 result: three local models, 10 train tasks each (2026-11-29, no API spend)
+Command (inside the AppWorld venv, `APPWORLD_ROOT` and `PYTHONUTF8=1` set):
+`python benchmarks/appworld_check1.py --models nemotron-3-nano:4b gemma4:e4b qwen3.5:9b`.
+Raw results: `benchmarks/results/appworld_check1.json`. Setup: every ninth train task, discrete function-calling tools
+(supervisor + api_docs + apps named in the instruction, chosen by a keyword router), `num_ctx` 16384, at most 12 turns,
+768 new tokens per turn, up to 3 nudges when a model stops without finishing, AppWorld's own evaluator for scoring.
+
+| Model | Tasks passed | Called complete_task | Tool errors | Nudges used | Max prompt tokens | Wall time |
+|---|---|---|---|---|---|---|
+| nemotron-3-nano:4b | 0/10 | 2 | 22 | 24 | 12,953 | 336 s |
+| gemma4:e4b | 0/10 | 8 | 6 | 11 | 16,204 | 264 s |
+| qwen3.5:9b | 0/10 | 3 | 4 | 9 | 16,360 | 706 s |
+
+What the runs show (read from transcripts and the JSON, not inferred):
+- The scorer works: submitting the known answer for task `82e2fac_1` through the same code path gives `success=True`.
+- gemma4:e4b follows the login steps and finishes 8 of 10 tasks, but gives up with a "could not find it" answer after
+  picking the wrong tools (for example `show_liked_playlists` instead of listing the playlist library).
+- nemotron-3-nano:4b skips the login, calls APIs with invented ids and an empty or made-up token, and after a nudge
+  writes tool calls as plain text that Ollama does not parse.
+- Prompts reach 16.2k-16.4k tokens for gemma and qwen, so the 16384 context is nearly full: long tool lists plus
+  tool output leave little room. One qwen task (127 tools) was refused outright for exceeding the context.
+- Conclusion for the plan: with this setup these three local models cannot be the AppWorld agent. This is a small
+  sample (10 tasks per model, one attempt, temperature 0), so it rules out "easy with local models", not every
+  local model or prompt.
+
+Implication: the AppWorld credibility run needs a stronger model. That means API spend, which needs your approval with
+model, call count and cost estimate first (see Rules); nothing has been spent.
