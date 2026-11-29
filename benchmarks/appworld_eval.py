@@ -28,7 +28,7 @@ from typing import Any
 from appworld import AppWorld, load_task_ids
 from appworld_check1 import ALWAYS, SYSTEM, load_function_docs, pick_apps
 
-from agent_jit.adapters.anthropic import AnthropicLLM, BudgetExceeded
+from agent_jit.adapters.anthropic import AnthropicLLM, BudgetExceeded, cost_usd
 from agent_jit.adapters.appworld import AppWorldTools
 from agent_jit.adapters.loop_agent import tool_loop_agent
 from agent_jit.core import AgentJIT
@@ -46,10 +46,6 @@ from agent_jit.tools import LLMClient, ToolCaller, ToolSpec
 
 MODEL = "claude-haiku-5-5"
 MAX_TURNS = 12
-# Estimated list prices in USD per million tokens for claude-haiku-5-5, prompts up to 100k tokens
-# (platform.claude.com/docs/en/about-claude/pricing, read 2026-11-29). An estimate: the account's
-# real rates may differ, and longer prompts are priced higher.
-PRICE_PER_MTOK = {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01}
 
 
 class MockLLM:
@@ -123,21 +119,22 @@ def fatal_errors(kind: str) -> tuple[type[Exception], ...]:
     )
 
 
-def estimated_usd(usage: dict[str, int]) -> float:
-    return sum(usage[kind] * price for kind, price in PRICE_PER_MTOK.items()) / 1_000_000
-
-
-def make_llm(kind: str, budget: int | None) -> Any:
+def make_llm(kind: str, budget_tokens: int | None, budget_usd: float | None) -> Any:
     if kind == "mock":
         return MockLLM()
-    if budget is None:
-        raise SystemExit("--budget-tokens is required with --llm haiku")
+    if budget_usd is None:
+        raise SystemExit("--budget-usd is required with --llm haiku")
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise SystemExit("set ANTHROPIC_API_KEY in the environment (never on the command line)")
     from anthropic import AsyncAnthropic
 
-    return AnthropicLLM(AsyncAnthropic(api_key=key), MODEL, budget)
+    return AnthropicLLM(
+        AsyncAnthropic(api_key=key),
+        MODEL,
+        budget_tokens or 10**9,
+        budget_usd=budget_usd,
+    )
 
 
 REAL_PERF_COUNTER = (
@@ -184,28 +181,45 @@ async def run_system(
         "llm_tokens_used": int(llm.tokens_used),
         "llm_calls": getattr(llm, "calls", None),
         "usage_by_kind": usage,
-        "estimated_usd": estimated_usd(usage) if usage else None,
+        "estimated_usd": cost_usd(usage) if usage else None,
         "episodes": [asdict(r) for r in outcome.results],
     }
+
+
+def select_tasks(args: argparse.Namespace) -> list[str]:
+    """Either every ninth task, or whole scenarios (a scenario's variants share an id prefix)."""
+    train = load_task_ids("train")
+    if not args.scenarios:
+        return train[:: args.stride][: args.tasks]
+    by_scenario: dict[str, list[str]] = {}
+    for task_id in train:
+        by_scenario.setdefault(task_id.rsplit("_", 1)[0], []).append(task_id)
+    chosen = list(by_scenario.values())[:: args.scenario_stride][: args.scenarios]
+    return [task_id for tasks in chosen for task_id in sorted(tasks)]
 
 
 async def main_async(
     args: argparse.Namespace, save: Callable[[dict[str, Any]], None]
 ) -> dict[str, Any]:
     docs = load_function_docs(pathlib.Path(os.environ["APPWORLD_ROOT"]))
-    task_ids = load_task_ids("train")[:: args.stride][: args.tasks]
-    per_system = args.budget_tokens // len(args.systems) if args.budget_tokens else None
+    task_ids = select_tasks(args)
+    per_usd = args.budget_usd / len(args.systems) if args.budget_usd else None
     meta = {
         "llm": args.llm,
         "tasks": task_ids,
-        "budget_tokens_total": args.budget_tokens,
-        "budget_tokens_per_system": per_system,
+        "budget_usd_total": args.budget_usd,
+        "budget_usd_per_system": per_usd,
+        "selection": "every 6th train scenario, first N, each with its tasks in order"
+        if args.scenarios
+        else "every ninth train task",
         "success_signal": "AppWorld evaluator (oracle) for both scoring and agent-jit recording",
     }
     report: dict[str, Any] = {"meta": meta, "runs": []}
     try:
         for name in args.systems:
-            llm = make_llm(args.llm, per_system)  # one budget per system, so order is not a factor
+            llm = make_llm(
+                args.llm, None, per_usd
+            )  # one budget per system, so order is not a factor
             run = await run_system(name, llm, args.llm, task_ids, docs)
             print(name, run["summary"], run["estimated_usd"], run["stopped"] or "", flush=True)
             report["runs"].append(run)
@@ -223,7 +237,9 @@ def main() -> None:
     parser.add_argument("--llm", choices=["mock", "haiku"], default="mock")
     parser.add_argument("--tasks", type=int, default=3)
     parser.add_argument("--stride", type=int, default=9)
-    parser.add_argument("--budget-tokens", type=int, default=None)
+    parser.add_argument("--budget-usd", type=float, default=None)
+    parser.add_argument("--scenarios", type=int, default=0)
+    parser.add_argument("--scenario-stride", type=int, default=6)
     parser.add_argument("--systems", nargs="+", default=["plain", "jit"])
     parser.add_argument("--out", default=str(default_out))
     args = parser.parse_args()

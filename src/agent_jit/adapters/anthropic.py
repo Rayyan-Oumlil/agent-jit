@@ -15,6 +15,15 @@ from agent_jit.tools import ToolSpec
 
 ALLOWED_MODELS = frozenset({"claude-haiku-5-5"})
 
+# Estimated list prices in USD per million tokens for claude-haiku-5-5, prompts up to 100k tokens
+# (platform.claude.com/docs/en/about-claude/pricing, read 2026-11-29). An estimate: an account's
+# real rates may differ, and prompts over 100k tokens are priced higher.
+PRICE_PER_MTOK = {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01}
+
+
+def cost_usd(usage: dict[str, int]) -> float:
+    return sum(usage.get(kind, 0) * price for kind, price in PRICE_PER_MTOK.items()) / 1_000_000
+
 
 class BudgetExceeded(Exception):
     """The token budget is used up; no further call was made."""
@@ -74,7 +83,12 @@ def _declared_tools(messages: Sequence[Message]) -> list[dict[str, Any]]:
 
 class AnthropicLLM:
     def __init__(
-        self, client: Any, model: str, budget_tokens: int, max_output_tokens: int = 1024
+        self,
+        client: Any,
+        model: str,
+        budget_tokens: int,
+        max_output_tokens: int = 1024,
+        budget_usd: float | None = None,
     ) -> None:
         if model not in ALLOWED_MODELS:
             raise ValueError(f"model not allowed: {model!r}; allowed: {sorted(ALLOWED_MODELS)}")
@@ -82,6 +96,7 @@ class AnthropicLLM:
         self._model = model
         self._budget = budget_tokens
         self._max_output = max_output_tokens
+        self._budget_usd = budget_usd
         self._usage = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
         self._calls = 0
 
@@ -93,6 +108,10 @@ class AnthropicLLM:
     @property
     def tokens_used(self) -> int:
         return sum(self._usage.values())
+
+    @property
+    def spent_usd(self) -> float:
+        return cost_usd(self._usage)
 
     @property
     def calls(self) -> int:
@@ -111,11 +130,22 @@ class AnthropicLLM:
             kwargs["tools"] = tool_json
         # A rough size (3 characters per token) plus the largest possible reply: refuse a call
         # that could take the spend past the budget, instead of noticing afterwards.
-        estimate = len(json.dumps(kwargs)) // 3 + self._max_output
+        prompt_estimate = len(json.dumps(kwargs)) // 3
+        estimate = prompt_estimate + self._max_output
         if self.tokens_used + estimate > self._budget:
             raise BudgetExceeded(
                 f"used {self.tokens_used} of {self._budget} tokens; next call could use {estimate}"
             )
+        if self._budget_usd is not None:  # priced as if nothing were cached: the safe side
+            worst = (
+                prompt_estimate * PRICE_PER_MTOK["cache_write"]
+                + self._max_output * PRICE_PER_MTOK["output"]
+            ) / 1_000_000
+            if self.spent_usd + worst > self._budget_usd:
+                raise BudgetExceeded(
+                    f"spent {self.spent_usd:.4f} of {self._budget_usd} USD; "
+                    f"next call could cost {worst:.4f}"
+                )
         response = await self._client.messages.create(**kwargs)
         self._calls += 1
         usage = response.usage

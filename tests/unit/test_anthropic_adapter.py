@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from agent_jit.adapters.anthropic import ALLOWED_MODELS, AnthropicLLM, BudgetExceeded
+from agent_jit.adapters.anthropic import ALLOWED_MODELS, AnthropicLLM, BudgetExceeded, cost_usd
 from agent_jit.ir import Message, ToolCallReq
 from agent_jit.tools import ToolSpec
 
@@ -134,3 +134,32 @@ async def test_usage_is_tracked_per_token_kind() -> None:
     await llm.complete([Message("user", "y")], ())
     assert llm.usage == {"input": 11, "output": 6, "cache_write": 3, "cache_read": 6}
     assert llm.tokens_used == 26
+
+
+def test_cost_usd_prices_each_token_kind() -> None:
+    usage = {
+        "input": 1_000_000,
+        "output": 1_000_000,
+        "cache_write": 1_000_000,
+        "cache_read": 1_000_000,
+    }
+    assert cost_usd(usage) == pytest.approx(0.10 + 0.50 + 0.125 + 0.01)
+
+
+async def test_dollar_budget_refuses_a_call_that_could_exceed_it() -> None:
+    client = FakeClient(response(text("x"), inp=1000, out=1000), response(text("y")))
+    llm = AnthropicLLM(client, MODEL, budget_tokens=10**9, budget_usd=0.001, max_output_tokens=1000)
+    await llm.complete([Message("user", "hi")], ())
+    assert llm.spent_usd == pytest.approx(0.0006)
+    with pytest.raises(BudgetExceeded, match="USD"):
+        await llm.complete([Message("user", "again")], ())
+    assert len(client.requests) == 1
+
+
+async def test_cache_reads_cost_a_tenth_so_they_fit_a_dollar_budget() -> None:
+    client = FakeClient(response(text("x"), inp=0, out=0, cr=1_000_000), response(text("y")))
+    llm = AnthropicLLM(client, MODEL, budget_tokens=10**9, budget_usd=0.05, max_output_tokens=100)
+    await llm.complete([Message("user", "hi")], ())
+    assert llm.spent_usd == pytest.approx(0.01)
+    await llm.complete([Message("user", "again")], ())  # still under 0.05: allowed
+    assert len(client.requests) == 2
