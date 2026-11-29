@@ -1,0 +1,113 @@
+[
+  {
+    "model": "qwen3.5:2b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": true,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 48.7810161113739,
+    "eval_tokens": 632,
+    "eval_seconds": 5.2196639000000005
+  },
+  {
+    "model": "qwen3.5:4b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 47.291054010391235,
+    "eval_tokens": 449,
+    "eval_seconds": 5.025240000000001
+  },
+  {
+    "model": "qwen3.5:0.8b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": false,
+      "do not repeat a write": true,
+      "chain with data": false
+    },
+    "errors": {},
+    "seconds": 32.64745116233826,
+    "eval_tokens": 431,
+    "eval_seconds": 2.3207777999999997
+  },
+  {
+    "model": "qwen2.5:3b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": false,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": false
+    },
+    "errors": {},
+    "seconds": 36.11570429801941,
+    "eval_tokens": 373,
+    "eval_seconds": 2.1853613999999997
+  },
+  {
+    "model": "qwen2.5-coder:7b",
+    "passed": {
+      "single call": false,
+      "typed args": false,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": false,
+      "pick right tool": false,
+      "do not repeat a write": true,
+      "chain with data": false
+    },
+    "errors": {},
+    "seconds": 26.8154239654541,
+    "eval_tokens": 251,
+    "eval_seconds": 2.8452595
+  },
+  {
+    "model": "glm-4.7-flash:latest",
+    "passed": {
+      "single call": false,
+      "typed args": false,
+      "no tool needed": false,
+      "read then write": false,
+      "two lookups": false,
+      "pick right tool": false,
+      "do not repeat a write": false,
+      "chain with data": false
+    },
+    "errors": {
+      "single call": "HTTPError: HTTP Error 400: Bad Request",
+      "typed args": "HTTPError: HTTP Error 400: Bad Request",
+      "no tool needed": "HTTPError: HTTP Error 400: Bad Request",
+      "read then write": "HTTPError: HTTP Error 400: Bad Request",
+      "two lookups": "HTTPError: HTTP Error 400: Bad Request",
+      "pick right tool": "HTTPError: HTTP Error 400: Bad Request",
+      "do not repeat a write": "HTTPError: HTTP Error 400: Bad Request",
+      "chain with data": "HTTPError: HTTP Error 400: Bad Request"
+    },
+    "seconds": 32.59662222862244,
+    "eval_tokens": 0,
+    "eval_seconds": 0.0
+  }
+]
