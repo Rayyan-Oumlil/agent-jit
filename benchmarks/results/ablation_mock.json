@@ -1,0 +1,110 @@
+{
+ "meta": {
+  "per_type": 6,
+  "seed": 11
+ },
+ "rows": [
+  {
+   "variant": "full",
+   "router": "scripted",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.333,
+   "fallback_rate": 0.0,
+   "net_tokens": 4800,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "full",
+   "router": "lazy",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.222,
+   "fallback_rate": 0.0,
+   "net_tokens": 5520,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no request-shape gate",
+   "router": "scripted",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.333,
+   "fallback_rate": 0.0,
+   "net_tokens": 4800,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no request-shape gate",
+   "router": "lazy",
+   "successes": 35,
+   "episodes": 36,
+   "hit_rate": 0.194,
+   "fallback_rate": 0.083,
+   "net_tokens": 5580,
+   "wrong_by_kind": {
+    "status": 1
+   }
+  },
+  {
+   "variant": "no guards",
+   "router": "scripted",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.333,
+   "fallback_rate": 0.0,
+   "net_tokens": 4800,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no guards",
+   "router": "lazy",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.222,
+   "fallback_rate": 0.0,
+   "net_tokens": 5520,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no keep-all rule",
+   "router": "scripted",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.333,
+   "fallback_rate": 0.139,
+   "net_tokens": 4920,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no keep-all rule",
+   "router": "lazy",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.278,
+   "fallback_rate": 0.111,
+   "net_tokens": 5640,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no list-item identity check",
+   "router": "scripted",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.333,
+   "fallback_rate": 0.0,
+   "net_tokens": 4800,
+   "wrong_by_kind": {}
+  },
+  {
+   "variant": "no list-item identity check",
+   "router": "lazy",
+   "successes": 36,
+   "episodes": 36,
+   "hit_rate": 0.222,
+   "fallback_rate": 0.0,
+   "net_tokens": 5520,
+   "wrong_by_kind": {}
+  }
+ ]
+}
