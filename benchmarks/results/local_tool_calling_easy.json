@@ -1,0 +1,53 @@
+[
+  {
+    "model": "qwen3.5:2b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": true,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 47.26317644119263,
+    "eval_tokens": 632,
+    "eval_seconds": 5.161947
+  },
+  {
+    "model": "qwen3.5:4b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 41.660529375076294,
+    "eval_tokens": 449,
+    "eval_seconds": 4.9663658
+  },
+  {
+    "model": "qwen3:8b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": false
+    },
+    "errors": {},
+    "seconds": 41.606874227523804,
+    "eval_tokens": 444,
+    "eval_seconds": 6.151675799999999
+  }
+]

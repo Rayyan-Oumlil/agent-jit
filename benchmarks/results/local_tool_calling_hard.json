@@ -1,0 +1,56 @@
+[
+  {
+    "model": "qwen3:8b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": false,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 42.00963306427002,
+    "eval_tokens": 454,
+    "eval_seconds": 6.243676999999999
+  },
+  {
+    "model": "qwen3.5:2b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": false,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 49.61488175392151,
+    "eval_tokens": 649,
+    "eval_seconds": 5.279786199999999
+  },
+  {
+    "model": "qwen3.5:4b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": true,
+      "ask when info missing": false,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 69.00456643104553,
+    "eval_tokens": 746,
+    "eval_seconds": 8.261122400000001
+  }
+]
