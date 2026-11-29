@@ -44,6 +44,11 @@ Measured so far, with the command that reproduces each:
 | Support-desk workload (36 requests, 6 types), gemma4:e4b, plain vs agent-jit | plain 31/36, 38,976 tokens; jit 33/36, 39% hit, 30,458 tokens (-22%); loose caches 8/36 | `python benchmarks/support_desk_eval.py --llm ollama --model gemma4:e4b`; details in [docs/support-desk-results.md](docs/support-desk-results.md) |
 | Same workload on Haiku 5.5, 3 seeds, plain vs agent-jit | 108/108 for both; tokens 99,326 vs 75,016 on average (-24%, range -19% to -33%), but estimated dollars only about -6% (range -4.5% to -8%) because most tokens are cheap cache reads; about $0.04 per pass | `python benchmarks/support_desk_eval.py --llm haiku --budget-usd 0.15 --systems plain jit --seed 11` (also 12, 13) |
 
+Payback chart (Haiku, three seeds; cumulative net tokens, compile cost included, which is 0 here):
+![cumulative net tokens, plain vs agent-jit](docs/payback-haiku.svg)
+Regenerate with `python benchmarks/plot_payback.py`. The curves flatten once skills compile; the
+dollar saving is smaller than this token view suggests (see the results doc).
+
 Details and caveats: [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
 
 ## Try it (no API key)
