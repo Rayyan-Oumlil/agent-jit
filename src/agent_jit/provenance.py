@@ -301,19 +301,25 @@ def _holds(
     return len(node_types) == 1
 
 
-def _bind_output(index: int, values: Sequence[Any], traces: Sequence[Trace]) -> list[FromStep]:
-    """Every distinct earlier output location that reproduces ``values`` in all traces."""
+def _bind_output(
+    index: int, values: Sequence[Any], traces: Sequence[Trace], later_items: bool
+) -> list[FromStep]:
+    """Every distinct earlier output location that reproduces ``values`` in all traces.
+
+    A location inside a list item past the first is offered only when ``later_items`` is set."""
     found: list[FromStep] = []
     for j in range(index):
         if not traces[0].steps[j].ok:
             continue
         for path, _ in _walk(traces[0].steps[j].result):
-            if any(isinstance(k, int) and k != 0 for k in path):
-                continue  # guards only cover list index 0, so a binding must not reach further
+            if not later_items and any(isinstance(k, int) and k != 0 for k in path):
+                continue
             for transform, fn in TRANSFORMS.items():
                 if _holds(j, path, fn, values, traces):
                     found.append(FromStep(j, path, transform))
                     break  # one entry per location
+    # Prefer a source that needs no list position past the first: the guards cover those natively.
+    found.sort(key=lambda f: any(isinstance(k, int) and k != 0 for k in f.path))
     return found
 
 
@@ -352,7 +358,9 @@ def _bind_one(
         param = _bind_request(name, values, traces, table)
     deps: list[FromStep] = []
     if not any(v is None or isinstance(v, bool) for v in values):
-        deps = _bind_output(index, values, traces)
+        # A write's argument is never taken from a later list item: the likeliest coincidence to
+        # bind and the costliest to get wrong. A read may be, because its item is guarded.
+        deps = _bind_output(index, values, traces, later_items=not writes)
     if param is not None:
         # A user-typed value must not silently replace one the tools produced when a write is at
         # stake. An echo of the producing step's own input is harmless.

@@ -23,6 +23,7 @@ from agent_jit.provenance import (
     Binding,
     FromStep,
     Param,
+    Path,
     StepBinding,
     bind_arguments,
     extract,
@@ -237,6 +238,16 @@ def _return_line(segments: list[str | _Piece] | None, indent: str = "    ") -> s
 # --------------------------------------------------------------------------- public API
 
 
+def _read_paths(bindings: Sequence[StepBinding]) -> dict[int, list[Path]]:
+    """Output paths the compiled steps read, by producing step, so their guards can be made."""
+    reads: dict[int, list[Path]] = {}
+    for step in bindings:
+        for binding in step.args.values():
+            if isinstance(binding, FromStep):
+                reads.setdefault(binding.step, []).append(binding.path)
+    return reads
+
+
 def _slice_all(traces: Sequence[Trace]) -> list[Trace]:
     sliced = [slice_trace(t) for t in traces]
     for original, trace in zip(traces, sliced, strict=True):
@@ -258,7 +269,7 @@ def compile_skill(
     _check_traces(traces, name, min_support)
     sliced = _slice_all(traces)
     bindings = bind_arguments(sliced)
-    guards = synthesize(sliced)
+    guards = synthesize(sliced, _read_paths(bindings))
     params = _params(bindings)
     segments = _build_template(sliced, bindings)
     signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
@@ -337,7 +348,7 @@ def compile_branched(
     if any(b[:head] != bound[0][:head] for b in bound[1:]):
         raise Refusal("branches disagree on the shared steps")
     params = param_sets[0]
-    per_group = [synthesize(g) for g in sliced]
+    per_group = [synthesize(g, _read_paths(b)) for g, b in zip(sliced, bound, strict=True)]
     body = _step_lines(bound[0], 0, head, "GUARDS_P")
     templates: list[list[str | _Piece] | None] = []
     for k, (group, steps) in enumerate(zip(sliced, bound, strict=True)):

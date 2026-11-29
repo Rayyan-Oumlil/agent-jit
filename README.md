@@ -145,7 +145,11 @@ async def run(ctx, *, order_id):
   before the groups diverge. A request kind whose tool sequence is a strict prefix of another's
   cannot be separated and is refused as ambiguous. A skill compiled for one kind can capture the
   other kind's requests until the router declines them; fallback runs are never compiled.
-- Loops over lists are not compiled. Arguments taken from list items past the first are not bound.
+- Loops over lists are not compiled. A *read* argument may be taken from a list item past the first
+  (for example the password of one account in a list of accounts); the item's fields are then guarded
+  so a reordered list fails a guard. A *write* argument is never taken from a later list item.
+- A value the model computed itself (a maximum, a sum, a choice among items) is not traceable to any
+  tool output, so a step that passes it on is refused.
 - Retried runs (a failed step followed by a retry) are not compiled.
 - A request value that also appears in an earlier tool output is refused for writes (the source is
   ambiguous), except when the output merely echoes the request value.

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import datetime
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -135,8 +135,31 @@ def _is_decision_value(values: list[Any]) -> bool:
     )
 
 
-def synthesize(traces: Sequence[Trace]) -> tuple[Guard, ...]:
-    """Guards that held in every trace. Steps that failed in any trace get none."""
+def _read_paths(extra: Collection[Path], result: Any) -> list[Path]:
+    """Paths past list index 0 that a binding reads, with their ancestors and, for the list item
+    reached, all of the item's own fields, so a reordered list fails a guard instead of binding
+    the wrong item."""
+    paths: list[Path] = []
+    for path in extra:
+        cut = max((i for i, k in enumerate(path) if isinstance(k, int) and k != 0), default=None)
+        if cut is None:
+            continue  # already covered by nodes()
+        paths.extend(path[: n + 1] for n in range(len(path)))
+        item = path[: cut + 1]
+        try:
+            paths.extend((*item, *rel) for rel in nodes(extract(result, item)))
+        except LookupError:
+            continue
+    return paths
+
+
+def synthesize(
+    traces: Sequence[Trace], reads: Mapping[int, Collection[Path]] | None = None
+) -> tuple[Guard, ...]:
+    """Guards that held in every trace. Steps that failed in any trace get none.
+
+    ``reads`` maps a step to the output paths the compiled code reads; those past list index 0 get
+    guards too, which ``nodes`` alone would not produce."""
     if not traces:
         raise Refusal("no traces to synthesize guards from")
     first = traces[0]
@@ -149,10 +172,14 @@ def synthesize(traces: Sequence[Trace]) -> tuple[Guard, ...]:
     for i, step in enumerate(first.steps):
         if not all(t.steps[i].ok for t in traces):
             continue
-        for path in nodes(step.result):
+        forced = set(_read_paths((reads or {}).get(i, ()), step.result))
+        for path in dict.fromkeys([*nodes(step.result), *forced]):
             try:
                 values = [extract(t.steps[i].result, path) for t in traces]
             except LookupError:
                 continue
-            guards.extend(_node_guards(i, path, values, decisions=i <= last_mutation))
+            # A list item that was picked by position is only trusted if it is still the same item,
+            # so its fields get the identity (equals) guards even when no write follows.
+            decisions = i <= last_mutation or path in forced
+            guards.extend(_node_guards(i, path, values, decisions=decisions))
     return tuple(guards)

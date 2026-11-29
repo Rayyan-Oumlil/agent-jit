@@ -38,6 +38,16 @@ sampled at the API's default temperature) and which tasks hit the turn cap. Ther
 **Caveats.** 15 episodes per system, one attempt each. The two systems' trajectories differ run to run. Test-Normal
 (the plan's credibility set) has not been run; its tasks are not available locally.
 
+## Follow-up: list items past the first (same traces, no model calls)
+Commit "later list items": a read argument may now bind to a list item past the first, with guards on that item's
+fields (writes still may not). Replaying the compiler on the same saved traces
+(`benchmarks/results/appworld_triples_diagnosis_after_list_items.json`): the login password now binds, and the
+one repeating pair is **still refused**, now at `supervisor__complete_task.answer`: the answer (the most
+recommended artist) was computed by the model by comparing counts, so it is not a copy of any tool output.
+Result: still 0 compiled skills on this workload. Question-style AppWorld tasks end in a value the model derives,
+which this compiler cannot reproduce; workflow-style tasks (a fixed chain of lookups and writes whose arguments
+flow from earlier outputs) are the ones it can.
+
 ## Earlier measurements
 - Three local models, 10 train tasks each: 0 / 30 passed. See `docs/week1-appworld-checks.md`.
 - Haiku, plain agent, first 5 tasks of the stride-9 sample: 2 of the 3 finished tasks passed, stopped by the cap at about $0.03.
