@@ -5,10 +5,34 @@ tasks it repeats, and compiles them into guarded Python code that runs without t
 When a guard fails mid-run, it hands the job back to the agent as already-executed tool history, and
 a journal at the tool boundary stops a write from running twice.
 
-> **Status: milestone 2 of 3.** An end-to-end toy demo works with a mock LLM and no API key.
-> Nothing has been measured against a real model yet, so there are no results in this README.
+> **Status: milestone 3 of 3, in progress.** An end-to-end toy demo works with a mock LLM and no API
+> key. The evaluation harness (AppWorld adapter, baselines, metrics) exists and runs on a mock LLM;
+> **nothing has been measured against a real hosted model yet**, so there is no savings result in this
+> README. The only measurements so far are the local-model screens listed under "Evaluation".
 > Design: [docs/PLAN.md](docs/PLAN.md) and
 > [docs/superpowers/specs/2026-11-28-agent-jit-design.md](docs/superpowers/specs/2026-11-28-agent-jit-design.md).
+
+## Evaluation (milestone 3)
+
+What exists, all under `src/agent_jit/adapters/`, `src/agent_jit/eval/` and `benchmarks/`:
+
+- `adapters/appworld.py`: exposes AppWorld's APIs as discrete tools (reads: `show_*`, `search_*`,
+  `login`; everything else is treated as a write).
+- `adapters/anthropic.py`: a client restricted to `claude-haiku-5-5` with a hard token budget that
+  stops before the next call once it is spent.
+- `eval/`: baselines (plain agent, exact-match cache, a lexical semantic cache, a one-shot replay in
+  the spirit of LOOP), metrics (net tokens including compile tokens, hit/fallback rate, latency
+  percentiles) and an episode harness that scores every episode with the environment's own check.
+- `benchmarks/appworld_eval.py --llm mock` runs all of it on real AppWorld worlds with a mock model
+  (plumbing only, it never solves a task).
+
+Measured so far, with the command that reproduces each:
+
+| What | Result | Command |
+|---|---|---|
+| Three local models (gemma4:e4b, qwen3.5:9b, nemotron-3-nano:4b) on 10 AppWorld train tasks each | 0/30 passed | `python benchmarks/appworld_check1.py --models gemma4:e4b qwen3.5:9b nemotron-3-nano:4b` (inside the AppWorld venv) |
+
+Details and caveats: [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
 
 ## Try it (no API key)
 
