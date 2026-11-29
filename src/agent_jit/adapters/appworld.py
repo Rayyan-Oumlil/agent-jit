@@ -1,0 +1,72 @@
+"""Expose AppWorld's APIs as discrete tools.
+
+AppWorld agents normally write Python against ``apis.<app>.<api>``. This adapter instead turns
+each documented API (the function-calling docs) into a tool, runs it through ``world.execute`` and
+returns the parsed response, so a tool-calling agent, and agent-jit, can work with it.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+from collections.abc import Mapping, Sequence
+from typing import Any, Protocol
+
+from agent_jit.ir import Effect, ToolRejected
+from agent_jit.tools import ToolSpec
+
+_READ_PREFIXES = ("show_", "search_")
+
+
+class WorldLike(Protocol):
+    def execute(self, code: str) -> str: ...
+
+
+def classify_effect(tool_name: str) -> Effect:
+    """``read`` for lookups and login, ``write`` for everything else, including unknown names."""
+    api = tool_name.rpartition("__")[2]
+    if api == "login" or api.startswith(_READ_PREFIXES):
+        return "read"
+    return "write"
+
+
+def specs_from_docs(docs: Sequence[Mapping[str, Any]]) -> tuple[ToolSpec, ...]:
+    specs = []
+    for doc in docs:
+        fn = doc["function"]
+        schema = {**fn.get("parameters", {}), "description": fn.get("description", "")}
+        specs.append(ToolSpec(fn["name"], schema, classify_effect(fn["name"])))
+    return tuple(specs)
+
+
+def _parse(output: str) -> Any:
+    text = output.strip()
+    for parser in (json.loads, ast.literal_eval):
+        try:
+            return parser(text)
+        except (ValueError, SyntaxError):
+            continue
+    return text
+
+
+class AppWorldTools:
+    def __init__(self, world: WorldLike, docs: Sequence[Mapping[str, Any]]) -> None:
+        self._world = world
+        self._specs = {spec.name: spec for spec in specs_from_docs(docs)}
+
+    def specs(self) -> tuple[ToolSpec, ...]:
+        return tuple(self._specs.values())
+
+    def spec(self, name: str) -> ToolSpec:
+        try:
+            return self._specs[name]
+        except KeyError:
+            raise KeyError(f"unknown tool: {name}") from None
+
+    async def call(self, name: str, args: Mapping[str, Any]) -> Any:
+        self.spec(name)  # unknown names never reach world.execute
+        app, _, api = name.partition("__")
+        output = self._world.execute(f"print(apis.{app}.{api}(**{dict(args)!r}))")
+        if output.startswith("Execution failed"):
+            raise ToolRejected(output.strip().splitlines()[-1])
+        return _parse(output)
