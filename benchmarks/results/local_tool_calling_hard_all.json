@@ -1,0 +1,128 @@
+[
+  {
+    "model": "nemotron-3-nano:4b",
+    "passed": {
+      "long chain": true,
+      "two-hop data": true,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 51.707932233810425,
+    "eval_tokens": 654,
+    "eval_seconds": 5.233685999
+  },
+  {
+    "model": "gemma4:e4b",
+    "passed": {
+      "long chain": true,
+      "two-hop data": true,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 58.12450361251831,
+    "eval_tokens": 456,
+    "eval_seconds": 2.655052
+  },
+  {
+    "model": "qwen3.5:9b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": true,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 56.0110342502594,
+    "eval_tokens": 664,
+    "eval_seconds": 9.505013
+  },
+  {
+    "model": "ministral-3:8b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": false,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 42.229912996292114,
+    "eval_tokens": 376,
+    "eval_seconds": 6.2174640000000005
+  },
+  {
+    "model": "qwen3:8b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": false,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 43.57685375213623,
+    "eval_tokens": 461,
+    "eval_seconds": 6.242431
+  },
+  {
+    "model": "qwen3.5:2b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": false,
+      "ask when info missing": true,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 48.61292290687561,
+    "eval_tokens": 726,
+    "eval_seconds": 5.523674997000001
+  },
+  {
+    "model": "qwen3.5:4b",
+    "passed": {
+      "long chain": false,
+      "two-hop data": true,
+      "ask when info missing": false,
+      "pick among distractors": true,
+      "partial amount": true,
+      "cancel not refund": true,
+      "string argument": true,
+      "stop when all done": true,
+      "do not retry a failed write": true
+    },
+    "errors": {},
+    "seconds": 59.418187379837036,
+    "eval_tokens": 666,
+    "eval_seconds": 6.541267999999999
+  }
+]

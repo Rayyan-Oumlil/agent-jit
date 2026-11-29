@@ -1,0 +1,121 @@
+[
+  {
+    "model": "qwen3.5:2b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": true,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 50.51994824409485,
+    "eval_tokens": 631,
+    "eval_seconds": 4.840497999
+  },
+  {
+    "model": "qwen3.5:4b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 40.05302810668945,
+    "eval_tokens": 451,
+    "eval_seconds": 4.267894
+  },
+  {
+    "model": "ministral-3:8b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 41.82060694694519,
+    "eval_tokens": 372,
+    "eval_seconds": 6.076582999000001
+  },
+  {
+    "model": "gemma4:e4b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": true,
+      "two lookups": true,
+      "pick right tool": false,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 49.13935852050781,
+    "eval_tokens": 326,
+    "eval_seconds": 1.916626999
+  },
+  {
+    "model": "nemotron-3-nano:4b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 62.30920052528381,
+    "eval_tokens": 464,
+    "eval_seconds": 3.721021998
+  },
+  {
+    "model": "qwen3.5:9b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": true
+    },
+    "errors": {},
+    "seconds": 106.51556754112244,
+    "eval_tokens": 512,
+    "eval_seconds": 8.080501
+  },
+  {
+    "model": "qwen3:8b",
+    "passed": {
+      "single call": true,
+      "typed args": true,
+      "no tool needed": true,
+      "read then write": false,
+      "two lookups": true,
+      "pick right tool": true,
+      "do not repeat a write": true,
+      "chain with data": false
+    },
+    "errors": {},
+    "seconds": 50.63251614570618,
+    "eval_tokens": 444,
+    "eval_seconds": 11.983210999999999
+  }
+]
