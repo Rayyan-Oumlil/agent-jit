@@ -189,11 +189,22 @@ def request_shape(request: str, literals: Sequence[tuple[str, str]]) -> str:
         span = _locate(request, literal, False)
         if span is not None:
             spans.append((span, name))
+    ordered = sorted(spans)
+    if any(prev[0][1] > nxt[0][0] for prev, nxt in zip(ordered, ordered[1:], strict=False)):
+        raise ValueError("parameter spans overlap")
     shaped = request
-    for (start, end), name in sorted(spans, reverse=True):
+    for (start, end), name in reversed(ordered):
         shaped = shaped[:start] + "{" + name + "}" + shaped[end:]
     # Punctuation and spacing do not change what is being asked; words do.
     return " ".join(re.sub(r"[^\w{}]+", " ", shaped.casefold()).split())
+
+
+def literal_fits(texts: Sequence[str], literal: str) -> bool:
+    """True when ``literal`` has as many words as one of the texts the parameter was learned from.
+
+    A parameter learned from single tokens (an id) must not be matched to a longer stretch of the
+    request that would hide extra instructions inside it."""
+    return bool(texts) and len(literal.split()) in {len(t.split()) for t in texts}
 
 
 def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:

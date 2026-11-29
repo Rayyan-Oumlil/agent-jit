@@ -3,9 +3,11 @@
 import json
 from collections.abc import Sequence
 
+import pytest
+
 from agent_jit.compiler import CompiledSkill, compile_branched, compile_skill
 from agent_jit.ir import Message, Reply, Trace
-from agent_jit.provenance import Param, bind_arguments
+from agent_jit.provenance import Param, bind_arguments, request_shape
 from agent_jit.router import route
 from agent_jit.tools import ToolSpec
 from tests.conftest import make_trace
@@ -125,3 +127,33 @@ async def test_a_write_skill_ignores_punctuation_but_not_extra_words() -> None:
     assert (await route(llm, "Refund order 9001, please", [write_skill]))[0] is None
     assert (await route(llm, "Do not refund order 9001", [write_skill]))[0] is None
     assert (await route(llm, "(9001)", [write_skill]))[0] is None
+
+
+async def test_a_multiword_value_for_a_single_token_parameter_is_not_routed() -> None:
+    write_skill, _ = skills()
+    request = "Refund order 9001 and cancel order 5555"
+    llm = ChosenLLM("skill_1", {"order_id": "9001 and cancel order 5555"})
+    assert (await route(llm, request, [write_skill]))[0] is None
+
+
+async def test_a_parameter_may_span_as_many_words_as_it_did_when_learned() -> None:
+    def greet(name: str) -> Trace:
+        return make_trace(
+            f"Greet {name}",
+            ("greet", {"name": name}, {"ok": True}, "write"),
+            answer=f"Greeted {name}.",
+            run_id=name,
+        )
+
+    skill = compile_skill([greet("Ada Lovelace"), greet("Grace Hopper")], "greet")
+    llm = ChosenLLM("greet", {"name": "Alan Turing"})
+    assert (await route(llm, "Greet Alan Turing", [skill]))[0] is not None
+    one_word = ChosenLLM("greet", {"name": "Alan"})
+    assert (await route(one_word, "Greet Alan", [skill]))[0] is None
+    long = ChosenLLM("greet", {"name": "Alan Mathison Turing"})
+    assert (await route(long, "Greet Alan Mathison Turing", [skill]))[0] is None
+
+
+def test_overlapping_parameter_spans_have_no_shape() -> None:
+    with pytest.raises(ValueError, match="overlap"):
+        request_shape("Refund order 9001", [("a", "order 9001"), ("b", "9001")])

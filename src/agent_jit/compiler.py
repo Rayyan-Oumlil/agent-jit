@@ -257,7 +257,10 @@ def _shapes(traces: Sequence[Trace], params: Sequence[Param]) -> set[str]:
     shapes = set()
     for i, trace in enumerate(traces):
         literals = [(p.name, p.texts[i]) for p in params if i < len(p.texts)]
-        shapes.add(request_shape(trace.request, literals))
+        try:
+            shapes.add(request_shape(trace.request, literals))
+        except ValueError:
+            continue  # overlapping spans: no shape, so such a skill is never routed to
     return shapes
 
 

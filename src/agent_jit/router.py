@@ -16,7 +16,7 @@ from typing import Any
 
 from agent_jit.compiler import CompiledSkill
 from agent_jit.ir import Message
-from agent_jit.provenance import Param, find_in_request, request_shape
+from agent_jit.provenance import Param, find_in_request, literal_fits, request_shape
 from agent_jit.tools import LLMClient
 
 _INTEGER = re.compile(r"-?[0-9]+")
@@ -94,6 +94,18 @@ def _parse(content: str) -> tuple[str, dict[str, Any]] | None:
     return name, params
 
 
+def _fits_shape(skill: CompiledSkill, request: str, literals: list[tuple[str, str]]) -> bool:
+    """A parameter cannot stretch over more words than it had when learned, and the rest of the
+    request must equal a learned request shape."""
+    by_name = {p.name: p for p in skill.params}
+    if not all(literal_fits(by_name[name].texts, literal) for name, literal in literals):
+        return False
+    try:
+        return request_shape(request, literals) in skill.request_shapes
+    except ValueError:
+        return False
+
+
 async def route(
     llm: LLMClient, request: str, skills: Sequence[CompiledSkill]
 ) -> tuple[Route | None, int]:
@@ -118,6 +130,6 @@ async def route(
         literals.append((param.name, literal))
     # The model picks the skill, so nothing it says may make a skill that changes things run for a
     # request unlike the ones it was learned from. This check is plain text, not a model's opinion.
-    if skill.has_writes and request_shape(request, literals) not in skill.request_shapes:
+    if skill.has_writes and not _fits_shape(skill, request, literals):
         return None, reply.tokens
     return Route(skill, checked), reply.tokens
