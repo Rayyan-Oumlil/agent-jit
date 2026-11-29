@@ -27,6 +27,7 @@ from agent_jit.provenance import (
     StepBinding,
     bind_arguments,
     extract,
+    request_shape,
 )
 from agent_jit.slicer import slice_trace
 from agent_jit.tools import ToolSpec, schema_hash
@@ -45,6 +46,10 @@ class CompiledSkill:
     has_template: bool
     example_request: str
     schema_hashes: Mapping[str, str] = field(default_factory=dict)
+    # Requests with their parameter values masked, one per distinct form seen in the traces, and
+    # whether the skill changes anything. The router runs a writing skill only for these shapes.
+    request_shapes: tuple[str, ...] = ()
+    has_writes: bool = False
 
 
 # --------------------------------------------------------------------------- validation
@@ -248,6 +253,14 @@ def _read_paths(bindings: Sequence[StepBinding]) -> dict[int, list[Path]]:
     return reads
 
 
+def _shapes(traces: Sequence[Trace], params: Sequence[Param]) -> set[str]:
+    shapes = set()
+    for i, trace in enumerate(traces):
+        literals = [(p.name, p.texts[i]) for p in params if i < len(p.texts)]
+        shapes.add(request_shape(trace.request, literals))
+    return shapes
+
+
 def _dropped_steps(sliced: Sequence[Trace], original: Sequence[Trace]) -> bool:
     return any(s.steps != o.steps for s, o in zip(sliced, original, strict=True))
 
@@ -307,6 +320,8 @@ def compile_skill(
         has_template=segments is not None,
         example_request=traces[0].request,
         schema_hashes=hashes,
+        request_shapes=tuple(sorted(_shapes(sliced, params))),
+        has_writes=any(s.effect != "read" for s in sliced[0].steps),
     )
 
 
@@ -402,6 +417,16 @@ def compile_branched(
         has_template=all(t is not None for t in templates),
         example_request=groups[0][0].request,
         schema_hashes=hashes,
+        request_shapes=tuple(
+            sorted(
+                {
+                    shape
+                    for group, group_params in zip(sliced, param_sets, strict=True)
+                    for shape in _shapes(group, group_params)
+                }
+            )
+        ),
+        has_writes=any(s.effect != "read" for g in sliced for t in g for s in t.steps),
     )
 
 

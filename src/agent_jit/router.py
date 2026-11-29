@@ -16,7 +16,7 @@ from typing import Any
 
 from agent_jit.compiler import CompiledSkill
 from agent_jit.ir import Message
-from agent_jit.provenance import Param, find_in_request
+from agent_jit.provenance import Param, find_in_request, request_shape
 from agent_jit.tools import LLMClient
 
 _INTEGER = re.compile(r"-?[0-9]+")
@@ -62,22 +62,23 @@ def _number_text(value: Any, kind: str) -> tuple[Any, str] | None:
     return None
 
 
-def _validate(param: Param, value: Any, request: str) -> tuple[bool, Any]:
+def _validate(param: Param, value: Any, request: str) -> tuple[bool, Any, str]:
+    """(valid, normalized value, the exact text of the request it was found in)."""
     if param.kind == "str":
         if not isinstance(value, str):
-            return False, None
+            return False, None, ""
         normalized, text = value, value
         if param.transform.startswith("removeprefix:") and not value.startswith(
             param.transform[len("removeprefix:") :]
         ):
-            return False, None
+            return False, None, ""
     else:
         parsed = _number_text(value, param.kind)
         if parsed is None:
-            return False, None
+            return False, None, ""
         normalized, text = parsed
     found = find_in_request(request, text, param.transform in _CASE_CHANGING)
-    return (found is not None), normalized
+    return (found is not None), normalized, found or ""
 
 
 def _parse(content: str) -> tuple[str, dict[str, Any]] | None:
@@ -108,9 +109,15 @@ async def route(
     if skill is None or set(given) != {p.name for p in skill.params}:
         return None, reply.tokens
     checked: dict[str, Any] = {}
+    literals: list[tuple[str, str]] = []
     for param in skill.params:
-        ok, normalized = _validate(param, given[param.name], request)
+        ok, normalized, literal = _validate(param, given[param.name], request)
         if not ok:
             return None, reply.tokens
         checked[param.name] = normalized
+        literals.append((param.name, literal))
+    # The model picks the skill, so nothing it says may make a skill that changes things run for a
+    # request unlike the ones it was learned from. This check is plain text, not a model's opinion.
+    if skill.has_writes and request_shape(request, literals) not in skill.request_shapes:
+        return None, reply.tokens
     return Route(skill, checked), reply.tokens

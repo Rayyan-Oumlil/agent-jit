@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from agent_jit.ir import Effect, Refusal, Trace, TraceStep
@@ -29,6 +29,9 @@ class Param:
     name: str
     kind: Kind
     transform: str = "identity"
+    # The request text this parameter was found in, per trace (for the request shapes). Not part
+    # of the parameter's identity.
+    texts: tuple[str, ...] = field(default=(), compare=False)
 
 
 @dataclass(frozen=True)
@@ -176,8 +179,30 @@ def _inside_a_number(request: str, start: int, end: int, needle: str) -> bool:
     return False
 
 
+def request_shape(request: str, literals: Sequence[tuple[str, str]]) -> str:
+    """The request with each parameter's text replaced by ``{name}``, case and spacing folded.
+
+    ``literals`` pairs a parameter name with the exact text it was found in. Two requests with the
+    same shape differ only in their parameter values."""
+    spans = []
+    for name, literal in literals:
+        span = _locate(request, literal, False)
+        if span is not None:
+            spans.append((span, name))
+    shaped = request
+    for (start, end), name in sorted(spans, reverse=True):
+        shaped = shaped[:start] + "{" + name + "}" + shaped[end:]
+    # Punctuation and spacing do not change what is being asked; words do.
+    return " ".join(re.sub(r"[^\w{}]+", " ", shaped.casefold()).split())
+
+
 def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
     """First occurrence of ``needle`` bounded by non-alphanumerics; returns the request's text."""
+    span = _locate(request, needle, ignore_case)
+    return None if span is None else request[span[0] : span[1]]
+
+
+def _locate(request: str, needle: str, ignore_case: bool) -> tuple[int, int] | None:
     if len(needle) < MIN_REQUEST_MATCH:
         return None
     haystack = request.lower() if ignore_case else request
@@ -191,7 +216,7 @@ def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
         left_ok = start == 0 or not request[start - 1].isalnum()
         right_ok = end == len(request) or not request[end].isalnum()
         if left_ok and right_ok and not _inside_a_number(request, start, end, needle):
-            return request[start:end]
+            return start, end
         start = haystack.find(needle, start + 1)
     return None
 
@@ -227,7 +252,7 @@ class _ParamTable:
         while unique in self._names:
             n += 1
             unique = f"{name}_{n}"
-        param = Param(unique, kind, transform)
+        param = Param(unique, kind, transform, texts)
         self._by_key[key] = param
         self._names.add(unique)
         return param
