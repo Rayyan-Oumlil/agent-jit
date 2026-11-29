@@ -95,7 +95,7 @@ def episodes(
             yield Episode(
                 instruction,
                 AppWorldTools(world, task_docs),
-                lambda world=world: bool(world.evaluate().success),
+                lambda _answer, world=world: bool(world.evaluate().success),
             )
 
 

@@ -20,7 +20,9 @@ Runner = Callable[["Episode"], Awaitable[tuple[str, int, str]]]
 class Episode:
     request: str
     tools: ToolCaller
-    check: Callable[[], bool]  # reads the environment's own state; the runner cannot influence it
+    # Scores the finished episode from the environment's own state and the final answer; the
+    # runner cannot influence it.
+    check: Callable[[str], bool]
 
 
 @dataclass(frozen=True)
@@ -34,9 +36,9 @@ class SwappableTools:
 
     def __init__(self) -> None:
         self._tools: ToolCaller | None = None
-        self._check: Callable[[], bool] = lambda: False
+        self._check: Callable[[str], bool] = lambda _: False
 
-    def swap(self, tools: ToolCaller, check: Callable[[], bool]) -> None:
+    def swap(self, tools: ToolCaller, check: Callable[[str], bool]) -> None:
         self._tools, self._check = tools, check
 
     def _current(self) -> ToolCaller:
@@ -55,7 +57,7 @@ class SwappableTools:
 
     def success(self, trace: Trace) -> bool:
         """The ``success_check`` for a wrapped agent: the active episode's own check."""
-        return self._check()
+        return self._check(trace.answer)
 
 
 def baseline_runner(baseline: Baseline) -> Runner:
@@ -102,7 +104,7 @@ async def run_episodes(
         try:
             answer, tokens, path = await run(episode)
             seconds = clock() - started
-            success = bool(episode.check())
+            success = bool(episode.check(answer))
         except fatal as exc:
             stopped = f"{type(exc).__name__}: {exc}"
             answer, tokens, path, success = stopped, 0, "stopped", False
