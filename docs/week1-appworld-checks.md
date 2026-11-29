@@ -72,3 +72,22 @@ What the runs show (read from transcripts and the JSON, not inferred):
 
 Implication: the AppWorld credibility run needs a stronger model. That means API spend, which needs your approval with
 model, call count and cost estimate first (see Rules); nothing has been spent.
+
+## Haiku smoke test (2026-11-29, paid, capped)
+Command (AppWorld venv; the key comes from `ANTHROPIC_API_KEY`, never the command line):
+`python benchmarks/appworld_eval.py --llm haiku --tasks 5 --systems plain --budget-tokens 600000`.
+Raw results: `benchmarks/results/appworld_haiku_smoke.json`. Model `claude-haiku-5-5`, plain agent only, first five
+train tasks of the stride-9 sample, same tools and prompt as the local-model check.
+
+| Item | Result |
+|---|---|
+| Episodes finished | 3 of 5 tasks; the 4th was cut off by the token cap, the 5th never started |
+| Passed (AppWorld evaluator) | 2 of the 3 finished tasks |
+| API calls | 26 |
+| Tokens | 588,685 total: input 126,403, output 12,820, cache write 51,504, cache read 397,958 |
+| Estimated cost | about $0.029 at list prices (an estimate, see `PRICE_PER_MTOK` in the script) |
+
+Reading it: the same harness that gave 0 of 30 with three local models gave 2 of 3 with Haiku, so AppWorld is viable
+with a hosted model. Three finished tasks cannot estimate a success rate. The token cap counts cache reads like fresh
+tokens although they cost a tenth as much, so it stopped the run at about $0.03; a dollar cap would be a better guard.
+One task used 292,837 tokens by itself, so cost per task varies a lot.

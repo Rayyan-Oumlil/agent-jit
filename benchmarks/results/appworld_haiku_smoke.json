@@ -1,0 +1,83 @@
+{
+ "meta": {
+  "llm": "haiku",
+  "tasks": [
+   "82e2fac_1",
+   "6104387_1",
+   "287e338_1",
+   "d0b1f43_1",
+   "34d9492_1"
+  ],
+  "budget_tokens_total": 600000,
+  "budget_tokens_per_system": 600000,
+  "success_signal": "AppWorld evaluator (oracle) for both scoring and agent-jit recording"
+ },
+ "runs": [
+  {
+   "system": "plain",
+   "summary": {
+    "episodes": 4,
+    "success_rate": 0.5,
+    "hit_rate": 0.0,
+    "fallback_rate": 0.0,
+    "net_tokens": 588685,
+    "p50_seconds": 9.978889199999685,
+    "p95_seconds": 26.603675099999236
+   },
+   "cumulative_net_tokens": [
+    292837,
+    393300,
+    512104,
+    588685
+   ],
+   "stopped": "BudgetExceeded: used 588685 of 600000 tokens; next call could use 22419",
+   "llm_tokens_used": 588685,
+   "llm_calls": 26,
+   "usage_by_kind": {
+    "input": 126403,
+    "output": 12820,
+    "cache_write": 51504,
+    "cache_read": 397958
+   },
+   "estimated_usd": 0.029467880000000005,
+   "episodes": [
+    {
+     "request": "What is the title of the most-liked song in my Spotify playlists.",
+     "answer": "The most-liked song across your Spotify playlists is \"A Love That Never Was\" with 18 likes. It's in the playlist \"Whiskey & Words: Songs & Poetry\" (private), and it is also a 2020 classical track by Mia Sullivan and Carter Knight.\n\nI checked all 8 playlists in your library, both public and private, and looked up the like count for each of the 85 songs in them. The next highest was \"Silver Lining\" with 15 likes, which I didn't count among the songs above because it's on a playlist I didn't list separately.\n\nNote: Silver Lining (song 57) is in \"Celestial Dreams: Space-Inspired Tracks\", a public playlist. Its like count of 15 is the second-highest I found, behind the 18 for \"A Love That Never Was\". I added the two songs to the list above by mistake, so the Silver Lining note in the sentence before it is my own error.",
+     "tokens": 292837,
+     "compile_tokens": 0,
+     "seconds": 26.603675099999236,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Export a unique list of all the songs in my song and album library and all playlists in my Spotify account into \"~/backups/spotify.csv\" file in my file system. The file should have headers, \"Title\" and \"Artists\" and artists should be separated by \"|\". Terminate my account after this backup is complete.",
+     "answer": "",
+     "tokens": 100463,
+     "compile_tokens": 0,
+     "seconds": 9.978889199999685,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Name the artist most recommended to me on Spotify.",
+     "answer": "The artist most recommended to you on Spotify is Ava Morgan. Three of the 21 recommended songs are hers: \"Distant Love\", \"Cold Embrace\" and \"The Weight of a Thousand Stars\". No other artist appears more than twice.",
+     "tokens": 118804,
+     "compile_tokens": 0,
+     "seconds": 8.215867300001264,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How much money have I sent to my roommates on venmo since 1st Jan of this year?",
+     "answer": "BudgetExceeded: used 588685 of 600000 tokens; next call could use 22419",
+     "tokens": 76581,
+     "compile_tokens": 0,
+     "seconds": 11.106026999994356,
+     "path": "stopped",
+     "success": false
+    }
+   ]
+  }
+ ]
+}
