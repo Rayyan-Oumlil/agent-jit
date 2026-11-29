@@ -40,6 +40,7 @@ Measured so far, with the command that reproduces each:
 | AppWorld facts: 457 function-calling tools, 256,659 characters of schema, train 90 / dev 57 tasks, scorer accepts the known answer | see the JSON | `python benchmarks/appworld_facts.py` |
 | Three local models (gemma4:e4b, qwen3.5:9b, nemotron-3-nano:4b) on 10 AppWorld train tasks each | 0/30 passed | `python benchmarks/appworld_check1.py --models gemma4:e4b qwen3.5:9b nemotron-3-nano:4b` (inside the AppWorld venv) |
 | Haiku 5.5 on 5 AppWorld scenarios x 3 tasks, plain agent vs agent-jit | 12/15 passed by both; agent-jit compiled 0 skills (no savings result), see the diagnosis | `python benchmarks/appworld_eval.py --llm haiku --scenarios 5 --systems plain jit --budget-usd 1.0`; details in [docs/appworld-results.md](docs/appworld-results.md) |
+| Support-desk workload (36 requests, 6 types), gemma4:e4b, plain vs agent-jit | plain 32/36, 39,534 tokens; jit 34/36, 42% hit, 30,111 tokens (-24%); loose caches 8/36 | `python benchmarks/support_desk_eval.py --llm ollama --model gemma4:e4b`; details in [docs/support-desk-results.md](docs/support-desk-results.md) |
 
 Details and caveats: [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
 

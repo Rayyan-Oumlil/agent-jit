@@ -1,0 +1,2232 @@
+{
+ "meta": {
+  "llm": "ollama",
+  "model": "gemma4:e4b",
+  "per_type": 6,
+  "seed": 11,
+  "similarity_threshold": 0.5,
+  "requests": [
+   "How many orders has Dara placed?",
+   "What is the status of order 8005?",
+   "What is the email address of Lena?",
+   "Cancel order 1968.",
+   "Tell Kofi that order 1812 has shipped.",
+   "Tell Ada that order 7955 has shipped.",
+   "What is the email address of Ada?",
+   "How many orders has Hana placed?",
+   "Tell Jade that order 8424 has shipped.",
+   "How many orders has Fay placed?",
+   "Cancel order 6146.",
+   "What is the status of order 6146?",
+   "Refund order 2688.",
+   "What is the email address of Hana?",
+   "Refund order 7867.",
+   "Cancel order 2144.",
+   "Refund order 8005.",
+   "What is the email address of Dara?",
+   "How many orders has Ivan placed?",
+   "What is the status of order 4622?",
+   "Cancel order 5744.",
+   "What is the status of order 5744?",
+   "What is the status of order 4078?",
+   "How many orders has Kofi placed?",
+   "Tell Kofi that order 2486 has shipped.",
+   "Refund order 9133.",
+   "What is the email address of Kofi?",
+   "Cancel order 3363.",
+   "Cancel order 1976.",
+   "What is the status of order 9133?",
+   "Tell Gus that order 2596 has shipped.",
+   "What is the email address of Cleo?",
+   "Refund order 2013.",
+   "Refund order 7499.",
+   "How many orders has Jade placed?",
+   "Tell Cleo that order 9711 has shipped."
+  ],
+  "success_signal": "database state or answer text (oracle), used to score and to record"
+ },
+ "runs": [
+  {
+   "system": "plain",
+   "summary": {
+    "episodes": 36,
+    "success_rate": 0.8888888888888888,
+    "hit_rate": 0.0,
+    "fallback_rate": 0.0,
+    "net_tokens": 39534,
+    "p50_seconds": 4.444969500000298,
+    "p95_seconds": 6.769489099999191
+   },
+   "cumulative_net_tokens": [
+    1438,
+    2328,
+    3190,
+    4034,
+    5447,
+    6853,
+    7715,
+    9200,
+    10606,
+    12020,
+    12863,
+    13752,
+    15180,
+    16045,
+    16915,
+    17758,
+    19186,
+    20052,
+    21433,
+    22323,
+    23166,
+    24055,
+    24945,
+    26412,
+    27825,
+    29247,
+    30115,
+    30958,
+    31801,
+    32690,
+    34101,
+    34971,
+    35841,
+    36711,
+    38117,
+    39534
+   ],
+   "by_kind": {
+    "count": {
+     "episodes": 6,
+     "success": 5,
+     "tokens": 8591,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "status": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 5337,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "email": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 5193,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "cancel": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 5059,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "notify": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 8466,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "refund": {
+     "episodes": 6,
+     "success": 3,
+     "tokens": 6888,
+     "paths": {
+      "agent": 6
+     }
+    }
+   },
+   "stopped": null,
+   "llm_calls": 87,
+   "episodes": [
+    {
+     "request": "How many orders has Dara placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 1438,
+     "compile_tokens": 0,
+     "seconds": 12.80195939999976,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 8005?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.4349723999985144,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Lena?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.444969500000298,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1968.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 844,
+     "compile_tokens": 0,
+     "seconds": 4.40062780000153,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 1812 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.727584599997499,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Ada that order 7955 has shipped.",
+     "answer": "The notification for order 7955 has been sent to Ada.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.745834100001957,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Ada?",
+     "answer": "The email address for Ada is ada@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.368682000000263,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Hana placed?",
+     "answer": "Hana has placed 5 orders.",
+     "tokens": 1485,
+     "compile_tokens": 0,
+     "seconds": 6.565400399995269,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Jade that order 8424 has shipped.",
+     "answer": "The notification for order 8424 has been sent to Jade.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.734666399999696,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Fay placed?",
+     "answer": "Fay has placed 2 orders.",
+     "tokens": 1414,
+     "compile_tokens": 0,
+     "seconds": 6.616251200000988,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 6146.",
+     "answer": "Order 6146 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.44099819999974,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 6146?",
+     "answer": "The status of order 6146 is processing.",
+     "tokens": 889,
+     "compile_tokens": 0,
+     "seconds": 4.417548099998385,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 2688.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 1428,
+     "compile_tokens": 0,
+     "seconds": 6.6633485999991535,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Hana?",
+     "answer": "The email address for Hana is hana@example.com.",
+     "tokens": 865,
+     "compile_tokens": 0,
+     "seconds": 4.362054999997781,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 7867.",
+     "answer": "The order 7867 has been refunded for 100.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.425135799996497,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Cancel order 2144.",
+     "answer": "Order 2144 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.4068221999987145,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 8005.",
+     "answer": "The order 8005 has been successfully refunded for $357.",
+     "tokens": 1428,
+     "compile_tokens": 0,
+     "seconds": 6.6913787000012235,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Dara?",
+     "answer": "The email address for Dara is dara@example.com.",
+     "tokens": 866,
+     "compile_tokens": 0,
+     "seconds": 4.409211199999845,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Ivan placed?",
+     "answer": "Ivan has placed one order.",
+     "tokens": 1381,
+     "compile_tokens": 0,
+     "seconds": 6.570431299995107,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4622?",
+     "answer": "The status of order 4622 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.4539589999985765,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 5744.",
+     "answer": "Order 5744 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.3862378999983775,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 5744?",
+     "answer": "The status of order 5744 is processing.",
+     "tokens": 889,
+     "compile_tokens": 0,
+     "seconds": 4.438264299998991,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 4078?",
+     "answer": "The status of order 4078 is processing.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.401638200004527,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Kofi placed?",
+     "answer": "Kofi has placed 4 orders.",
+     "tokens": 1467,
+     "compile_tokens": 0,
+     "seconds": 6.574130900000455,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 2486 has shipped.",
+     "answer": "The notification for order 2486 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.716280400003598,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 9133.",
+     "answer": "The order 9133 has been successfully refunded for $62.",
+     "tokens": 1422,
+     "compile_tokens": 0,
+     "seconds": 6.711978300001647,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Kofi?",
+     "answer": "Kofi's email address is kofi@example.com.",
+     "tokens": 868,
+     "compile_tokens": 0,
+     "seconds": 4.365521499996248,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 3363.",
+     "answer": "Order 3363 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.38777239999763,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1976.",
+     "answer": "Order 1976 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.373884699998598,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 9133?",
+     "answer": "The status of order 9133 is delivered.",
+     "tokens": 889,
+     "compile_tokens": 0,
+     "seconds": 4.434337700004107,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Gus that order 2596 has shipped.",
+     "answer": "The notification for order 2596 has been sent to Gus.",
+     "tokens": 1411,
+     "compile_tokens": 0,
+     "seconds": 6.741041999994195,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Cleo?",
+     "answer": "The email address for Cleo is cleo@example.com.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.427363700000569,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 2013.",
+     "answer": "The order 2013 has been refunded for 100.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.473828599999251,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Refund order 7499.",
+     "answer": "The order 7499 has been refunded for 100.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.480182300001616,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "How many orders has Jade placed?",
+     "answer": "Jade has placed 2 orders.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.551569700000982,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Cleo that order 9711 has shipped.",
+     "answer": "The notification for order 9711 has been sent to Cleo.",
+     "tokens": 1417,
+     "compile_tokens": 0,
+     "seconds": 6.769489099999191,
+     "path": "agent",
+     "success": true
+    }
+   ]
+  },
+  {
+   "system": "exact",
+   "summary": {
+    "episodes": 36,
+    "success_rate": 0.8888888888888888,
+    "hit_rate": 0.0,
+    "fallback_rate": 0.0,
+    "net_tokens": 39534,
+    "p50_seconds": 4.450903500001004,
+    "p95_seconds": 6.725469899996824
+   },
+   "cumulative_net_tokens": [
+    1438,
+    2328,
+    3190,
+    4034,
+    5447,
+    6853,
+    7715,
+    9200,
+    10606,
+    12020,
+    12863,
+    13752,
+    15180,
+    16045,
+    16915,
+    17758,
+    19186,
+    20052,
+    21433,
+    22323,
+    23166,
+    24055,
+    24945,
+    26412,
+    27825,
+    29247,
+    30115,
+    30958,
+    31801,
+    32690,
+    34101,
+    34971,
+    35841,
+    36711,
+    38117,
+    39534
+   ],
+   "by_kind": {
+    "count": {
+     "episodes": 6,
+     "success": 5,
+     "tokens": 8591,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "status": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 5337,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "email": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 5193,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "cancel": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 5059,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "notify": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 8466,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "refund": {
+     "episodes": 6,
+     "success": 3,
+     "tokens": 6888,
+     "paths": {
+      "agent": 6
+     }
+    }
+   },
+   "stopped": null,
+   "llm_calls": 87,
+   "episodes": [
+    {
+     "request": "How many orders has Dara placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 1438,
+     "compile_tokens": 0,
+     "seconds": 6.543751700002758,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 8005?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.433752799996,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Lena?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.376633800005948,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1968.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 844,
+     "compile_tokens": 0,
+     "seconds": 4.408772900002077,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 1812 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.665903599998273,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Ada that order 7955 has shipped.",
+     "answer": "The notification for order 7955 has been sent to Ada.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.753828000000794,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Ada?",
+     "answer": "The email address for Ada is ada@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.391098600004625,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Hana placed?",
+     "answer": "Hana has placed 5 orders.",
+     "tokens": 1485,
+     "compile_tokens": 0,
+     "seconds": 6.581650899999659,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Jade that order 8424 has shipped.",
+     "answer": "The notification for order 8424 has been sent to Jade.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.657521699999052,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Fay placed?",
+     "answer": "Fay has placed 2 orders.",
+     "tokens": 1414,
+     "compile_tokens": 0,
+     "seconds": 6.534550600001239,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 6146.",
+     "answer": "Order 6146 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.426806400006171,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 6146?",
+     "answer": "The status of order 6146 is processing.",
+     "tokens": 889,
+     "compile_tokens": 0,
+     "seconds": 4.419789799998398,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 2688.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 1428,
+     "compile_tokens": 0,
+     "seconds": 6.650801199997659,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Hana?",
+     "answer": "The email address for Hana is hana@example.com.",
+     "tokens": 865,
+     "compile_tokens": 0,
+     "seconds": 4.3856884999986505,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 7867.",
+     "answer": "The order 7867 has been refunded for 100.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.526141099995584,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Cancel order 2144.",
+     "answer": "Order 2144 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.41062029999739,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 8005.",
+     "answer": "The order 8005 has been successfully refunded for $357.",
+     "tokens": 1428,
+     "compile_tokens": 0,
+     "seconds": 6.671316599997226,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Dara?",
+     "answer": "The email address for Dara is dara@example.com.",
+     "tokens": 866,
+     "compile_tokens": 0,
+     "seconds": 4.350940800002718,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Ivan placed?",
+     "answer": "Ivan has placed one order.",
+     "tokens": 1381,
+     "compile_tokens": 0,
+     "seconds": 6.5484899999937625,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4622?",
+     "answer": "The status of order 4622 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.414251399997738,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 5744.",
+     "answer": "Order 5744 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.382160499997553,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 5744?",
+     "answer": "The status of order 5744 is processing.",
+     "tokens": 889,
+     "compile_tokens": 0,
+     "seconds": 4.410098700005619,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 4078?",
+     "answer": "The status of order 4078 is processing.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.446767699999327,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Kofi placed?",
+     "answer": "Kofi has placed 4 orders.",
+     "tokens": 1467,
+     "compile_tokens": 0,
+     "seconds": 6.539880899996206,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 2486 has shipped.",
+     "answer": "The notification for order 2486 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.681678500004637,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 9133.",
+     "answer": "The order 9133 has been successfully refunded for $62.",
+     "tokens": 1422,
+     "compile_tokens": 0,
+     "seconds": 6.717856000002939,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Kofi?",
+     "answer": "Kofi's email address is kofi@example.com.",
+     "tokens": 868,
+     "compile_tokens": 0,
+     "seconds": 4.450903500001004,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 3363.",
+     "answer": "Order 3363 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.3875087999986135,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1976.",
+     "answer": "Order 1976 has been cancelled.",
+     "tokens": 843,
+     "compile_tokens": 0,
+     "seconds": 4.41417779999756,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 9133?",
+     "answer": "The status of order 9133 is delivered.",
+     "tokens": 889,
+     "compile_tokens": 0,
+     "seconds": 4.413367799999833,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Gus that order 2596 has shipped.",
+     "answer": "The notification for order 2596 has been sent to Gus.",
+     "tokens": 1411,
+     "compile_tokens": 0,
+     "seconds": 6.641887600002519,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Cleo?",
+     "answer": "The email address for Cleo is cleo@example.com.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.3596206000001985,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 2013.",
+     "answer": "The order 2013 has been refunded for 100.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.4626831999994465,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Refund order 7499.",
+     "answer": "The order 7499 has been refunded for 100.",
+     "tokens": 870,
+     "compile_tokens": 0,
+     "seconds": 4.515098099996976,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "How many orders has Jade placed?",
+     "answer": "Jade has placed 2 orders.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.536430699998164,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Cleo that order 9711 has shipped.",
+     "answer": "The notification for order 9711 has been sent to Cleo.",
+     "tokens": 1417,
+     "compile_tokens": 0,
+     "seconds": 6.725469899996824,
+     "path": "agent",
+     "success": true
+    }
+   ]
+  },
+  {
+   "system": "semantic",
+   "summary": {
+    "episodes": 36,
+    "success_rate": 0.2222222222222222,
+    "hit_rate": 0.8333333333333334,
+    "fallback_rate": 0.0,
+    "net_tokens": 6875,
+    "p50_seconds": 5.500005499925464e-06,
+    "p95_seconds": 6.710076800001843
+   },
+   "cumulative_net_tokens": [
+    1438,
+    2328,
+    3190,
+    4034,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875
+   ],
+   "by_kind": {
+    "count": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 1438,
+     "paths": {
+      "agent": 1,
+      "cache": 5
+     }
+    },
+    "status": {
+     "episodes": 6,
+     "success": 3,
+     "tokens": 890,
+     "paths": {
+      "agent": 1,
+      "cache": 5
+     }
+    },
+    "email": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 862,
+     "paths": {
+      "agent": 1,
+      "cache": 5
+     }
+    },
+    "cancel": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 844,
+     "paths": {
+      "agent": 1,
+      "cache": 5
+     }
+    },
+    "notify": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 1413,
+     "paths": {
+      "agent": 1,
+      "cache": 5
+     }
+    },
+    "refund": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 1428,
+     "paths": {
+      "agent": 1,
+      "cache": 5
+     }
+    }
+   },
+   "stopped": null,
+   "llm_calls": 15,
+   "episodes": [
+    {
+     "request": "How many orders has Dara placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 1438,
+     "compile_tokens": 0,
+     "seconds": 6.622149500006344,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 8005?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.459420400002273,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Lena?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.403932900000655,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1968.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 844,
+     "compile_tokens": 0,
+     "seconds": 4.43323650000093,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 1812 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.710076800001843,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Ada that order 7955 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.2499996703118086e-05,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Ada?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 7.599999662488699e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "How many orders has Hana placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 8.299997716676444e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Tell Jade that order 8424 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 6.300004315562546e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "How many orders has Fay placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.000001692678779e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Cancel order 6146.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.2000028770416975e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 6146?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 6.100002792663872e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Refund order 2688.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 1428,
+     "compile_tokens": 0,
+     "seconds": 6.728024200005166,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Hana?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.78999941656366e-05,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Refund order 7867.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 7.800001185387373e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Cancel order 2144.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.199995939619839e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Refund order 8005.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.499997885432094e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Dara?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 6.199996278155595e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "How many orders has Ivan placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 6.70000008540228e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4622?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 6.199996278155595e-06,
+     "path": "cache",
+     "success": true
+    },
+    {
+     "request": "Cancel order 5744.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.29999636253342e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 5744?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.400004738476127e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4078?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.399997123982757e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "How many orders has Kofi placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.399997462518513e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Tell Kofi that order 2486 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 6.199996278155595e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Refund order 9133.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.4000043999403715e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Kofi?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.500005499925464e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Cancel order 3363.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.099994839634746e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Cancel order 1976.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.9000005926936865e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 9133?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.299996701069176e-06,
+     "path": "cache",
+     "success": true
+    },
+    {
+     "request": "Tell Gus that order 2596 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.800000508315861e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Cleo?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.000001692678779e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Refund order 2013.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.1000021155923605e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Refund order 7499.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.9000005926936865e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "How many orders has Jade placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.200003215577453e-06,
+     "path": "cache",
+     "success": false
+    },
+    {
+     "request": "Tell Cleo that order 9711 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 5.49999822396785e-06,
+     "path": "cache",
+     "success": false
+    }
+   ]
+  },
+  {
+   "system": "loop",
+   "summary": {
+    "episodes": 36,
+    "success_rate": 0.2222222222222222,
+    "hit_rate": 0.8333333333333334,
+    "fallback_rate": 0.0,
+    "net_tokens": 6875,
+    "p50_seconds": 2.559999848017469e-05,
+    "p95_seconds": 6.67066160000104
+   },
+   "cumulative_net_tokens": [
+    1438,
+    2328,
+    3190,
+    4034,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    5447,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875,
+    6875
+   ],
+   "by_kind": {
+    "count": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 1438,
+     "paths": {
+      "agent": 1,
+      "replay": 5
+     }
+    },
+    "status": {
+     "episodes": 6,
+     "success": 3,
+     "tokens": 890,
+     "paths": {
+      "agent": 1,
+      "replay": 5
+     }
+    },
+    "email": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 862,
+     "paths": {
+      "agent": 1,
+      "replay": 5
+     }
+    },
+    "cancel": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 844,
+     "paths": {
+      "agent": 1,
+      "replay": 5
+     }
+    },
+    "notify": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 1413,
+     "paths": {
+      "agent": 1,
+      "replay": 5
+     }
+    },
+    "refund": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 1428,
+     "paths": {
+      "agent": 1,
+      "replay": 5
+     }
+    }
+   },
+   "stopped": null,
+   "llm_calls": 15,
+   "episodes": [
+    {
+     "request": "How many orders has Dara placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 1438,
+     "compile_tokens": 0,
+     "seconds": 6.603817499999423,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 8005?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.422646500002884,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Lena?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.435395900000003,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1968.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 844,
+     "compile_tokens": 0,
+     "seconds": 4.416964799995185,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 1812 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.731281799999124,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Ada that order 7955 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 0.00010800000018207356,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Ada?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.809999907389283e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "How many orders has Hana placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.769999941345304e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Tell Jade that order 8424 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.819999983534217e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "How many orders has Fay placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.730000025825575e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Cancel order 6146.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.8500006010290235e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 6146?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.1899999410379678e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Refund order 2688.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 1428,
+     "compile_tokens": 0,
+     "seconds": 6.67066160000104,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Hana?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.6399996790569276e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Refund order 7867.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.170000127283856e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Cancel order 2144.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.8699996871873736e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Refund order 8005.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.85999961104244e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Dara?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.840000186348334e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "How many orders has Ivan placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.310000465717167e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4622?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.5400000847876072e-05,
+     "path": "replay",
+     "success": true
+    },
+    {
+     "request": "Cancel order 5744.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.6699996194802225e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 5744?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.4499993994832039e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4078?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.32000059238635e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "How many orders has Kofi placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.559999848017469e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Tell Kofi that order 2486 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 3.149999974993989e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Refund order 9133.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.91000071936287e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Kofi?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.5700003132224083e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Cancel order 3363.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.5899997379165143e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Cancel order 1976.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 4.159999662078917e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 9133?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.4899997040629387e-05,
+     "path": "replay",
+     "success": true
+    },
+    {
+     "request": "Tell Gus that order 2596 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.59000007645227e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Cleo?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.4700002793688327e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Refund order 2013.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.8300001102034003e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Refund order 7499.",
+     "answer": "The order 2688 has been successfully refunded for $301.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 1.630000042496249e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "How many orders has Jade placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.42000023717992e-05,
+     "path": "replay",
+     "success": false
+    },
+    {
+     "request": "Tell Cleo that order 9711 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 0,
+     "compile_tokens": 0,
+     "seconds": 2.160000440198928e-05,
+     "path": "replay",
+     "success": false
+    }
+   ]
+  },
+  {
+   "system": "jit",
+   "summary": {
+    "episodes": 36,
+    "success_rate": 0.8333333333333334,
+    "hit_rate": 0.2777777777777778,
+    "fallback_rate": 0.08333333333333333,
+    "net_tokens": 31490,
+    "p50_seconds": 6.5957472999944,
+    "p95_seconds": 8.833052200003294
+   },
+   "cumulative_net_tokens": [
+    1438,
+    2328,
+    3190,
+    4034,
+    5447,
+    6853,
+    7842,
+    9453,
+    9602,
+    11142,
+    12112,
+    13159,
+    13810,
+    14861,
+    15512,
+    15778,
+    16425,
+    17477,
+    19043,
+    19245,
+    19511,
+    19686,
+    19861,
+    21486,
+    21668,
+    23258,
+    24285,
+    25287,
+    26289,
+    26464,
+    26646,
+    27676,
+    28714,
+    29743,
+    31307,
+    31490
+   ],
+   "by_kind": {
+    "count": {
+     "episodes": 6,
+     "success": 5,
+     "tokens": 9344,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "status": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 2664,
+     "paths": {
+      "agent": 2,
+      "compiled": 4
+     }
+    },
+    "email": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 6011,
+     "paths": {
+      "agent": 6
+     }
+    },
+    "cancel": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 4350,
+     "paths": {
+      "agent": 4,
+      "compiled": 2
+     }
+    },
+    "notify": {
+     "episodes": 6,
+     "success": 6,
+     "tokens": 3515,
+     "paths": {
+      "agent": 2,
+      "compiled": 4
+     }
+    },
+    "refund": {
+     "episodes": 6,
+     "success": 1,
+     "tokens": 5606,
+     "paths": {
+      "fallback": 3,
+      "agent": 3
+     }
+    }
+   },
+   "stopped": null,
+   "llm_calls": 90,
+   "episodes": [
+    {
+     "request": "How many orders has Dara placed?",
+     "answer": "Dara has placed 3 orders.",
+     "tokens": 1438,
+     "compile_tokens": 0,
+     "seconds": 6.628065900004003,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 8005?",
+     "answer": "The status of order 8005 is delivered.",
+     "tokens": 890,
+     "compile_tokens": 0,
+     "seconds": 4.456059700001788,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Lena?",
+     "answer": "Lena's email address is lena@example.com.",
+     "tokens": 862,
+     "compile_tokens": 0,
+     "seconds": 4.414892399996461,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1968.",
+     "answer": "The order 1968 has been cancelled.",
+     "tokens": 844,
+     "compile_tokens": 0,
+     "seconds": 4.394048400004976,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 1812 has shipped.",
+     "answer": "The notification for order 1812 has been sent to Kofi.",
+     "tokens": 1413,
+     "compile_tokens": 0,
+     "seconds": 6.769568399999116,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Ada that order 7955 has shipped.",
+     "answer": "The notification for order 7955 has been sent to Ada.",
+     "tokens": 1406,
+     "compile_tokens": 0,
+     "seconds": 6.78322130000015,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Ada?",
+     "answer": "The email address for Ada is ada@example.com.",
+     "tokens": 989,
+     "compile_tokens": 0,
+     "seconds": 6.627602400003525,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Hana placed?",
+     "answer": "Hana has placed 5 orders.",
+     "tokens": 1611,
+     "compile_tokens": 0,
+     "seconds": 8.798584000003757,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Jade that order 8424 has shipped.",
+     "answer": "The notification for order 8424 has been sent to Jade.",
+     "tokens": 149,
+     "compile_tokens": 0,
+     "seconds": 2.2418647999948007,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "How many orders has Fay placed?",
+     "answer": "Fay has placed 2 orders.",
+     "tokens": 1540,
+     "compile_tokens": 0,
+     "seconds": 8.790700199999264,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 6146.",
+     "answer": "Order 6146 has been cancelled.",
+     "tokens": 970,
+     "compile_tokens": 0,
+     "seconds": 6.566942699995707,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 6146?",
+     "answer": "The status of order 6146 is processing.",
+     "tokens": 1047,
+     "compile_tokens": 0,
+     "seconds": 6.621106200000213,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 2688.",
+     "answer": "I cannot refund order 2688 because it has already been delivered.",
+     "tokens": 651,
+     "compile_tokens": 0,
+     "seconds": 4.461459600002854,
+     "path": "fallback",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Hana?",
+     "answer": "The email address for Hana is hana@example.com.",
+     "tokens": 1051,
+     "compile_tokens": 0,
+     "seconds": 6.639855200002785,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 7867.",
+     "answer": "I cannot refund order 7867 because it has already been delivered.",
+     "tokens": 651,
+     "compile_tokens": 0,
+     "seconds": 4.5181062999981805,
+     "path": "fallback",
+     "success": false
+    },
+    {
+     "request": "Cancel order 2144.",
+     "answer": "The order 2144 has been successfully cancelled.",
+     "tokens": 266,
+     "compile_tokens": 0,
+     "seconds": 4.45642649999354,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "Refund order 8005.",
+     "answer": "The order cannot be refunded because it has already been delivered.",
+     "tokens": 647,
+     "compile_tokens": 0,
+     "seconds": 4.526335599999584,
+     "path": "fallback",
+     "success": false
+    },
+    {
+     "request": "What is the email address of Dara?",
+     "answer": "The email address for Dara is dara@example.com.",
+     "tokens": 1052,
+     "compile_tokens": 0,
+     "seconds": 6.5957472999944,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "How many orders has Ivan placed?",
+     "answer": "Ivan has placed one order.",
+     "tokens": 1566,
+     "compile_tokens": 0,
+     "seconds": 8.799232800003665,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "What is the status of order 4622?",
+     "answer": "The status of order 4622 is delivered.",
+     "tokens": 202,
+     "compile_tokens": 0,
+     "seconds": 2.2348886999971,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "Cancel order 5744.",
+     "answer": "The order 5744 has been successfully cancelled.",
+     "tokens": 266,
+     "compile_tokens": 0,
+     "seconds": 4.404317799999262,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 5744?",
+     "answer": "The status of order 5744 is processing.",
+     "tokens": 175,
+     "compile_tokens": 0,
+     "seconds": 2.2407557999977143,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 4078?",
+     "answer": "The status of order 4078 is processing.",
+     "tokens": 175,
+     "compile_tokens": 0,
+     "seconds": 2.2243407999994815,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "How many orders has Kofi placed?",
+     "answer": "Kofi has placed 4 orders.",
+     "tokens": 1625,
+     "compile_tokens": 0,
+     "seconds": 8.792587200005073,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Kofi that order 2486 has shipped.",
+     "answer": "The notification for order 2486 has been sent to Kofi.",
+     "tokens": 182,
+     "compile_tokens": 0,
+     "seconds": 2.304898400005186,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "Refund order 9133.",
+     "answer": "The order 9133 has been successfully refunded for $62.",
+     "tokens": 1590,
+     "compile_tokens": 0,
+     "seconds": 8.933792499999981,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Kofi?",
+     "answer": "Kofi's email address is kofi@example.com.",
+     "tokens": 1027,
+     "compile_tokens": 0,
+     "seconds": 6.614324299996952,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 3363.",
+     "answer": "Order 3363 has been cancelled.",
+     "tokens": 1002,
+     "compile_tokens": 0,
+     "seconds": 6.621312199997192,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Cancel order 1976.",
+     "answer": "Order 1976 has been cancelled.",
+     "tokens": 1002,
+     "compile_tokens": 0,
+     "seconds": 6.6208411999978125,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the status of order 9133?",
+     "answer": "The status of order 9133 is delivered.",
+     "tokens": 175,
+     "compile_tokens": 0,
+     "seconds": 2.2204404000003706,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "Tell Gus that order 2596 has shipped.",
+     "answer": "The notification for order 2596 has been sent to Gus.",
+     "tokens": 182,
+     "compile_tokens": 0,
+     "seconds": 2.250657200005662,
+     "path": "compiled",
+     "success": true
+    },
+    {
+     "request": "What is the email address of Cleo?",
+     "answer": "The email address for Cleo is cleo@example.com.",
+     "tokens": 1030,
+     "compile_tokens": 0,
+     "seconds": 6.61548380000022,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Refund order 2013.",
+     "answer": "The order 2013 has been refunded for 100.",
+     "tokens": 1038,
+     "compile_tokens": 0,
+     "seconds": 6.729486900003394,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Refund order 7499.",
+     "answer": "The order 7499 has been refunded for 100.",
+     "tokens": 1029,
+     "compile_tokens": 0,
+     "seconds": 6.668731999998272,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "How many orders has Jade placed?",
+     "answer": "Jade has placed 2 orders.",
+     "tokens": 1564,
+     "compile_tokens": 0,
+     "seconds": 8.833052200003294,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Tell Cleo that order 9711 has shipped.",
+     "answer": "The notification for order 9711 has been sent to Cleo.",
+     "tokens": 183,
+     "compile_tokens": 0,
+     "seconds": 2.2833511999997427,
+     "path": "compiled",
+     "success": true
+    }
+   ],
+   "refusals": [
+    "find_customer: tool sequence differs in run b573b75344db473ea234c1518395ba14",
+    "find_customer: tool sequence differs in run b573b75344db473ea234c1518395ba14",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another",
+    "find_customer | find_customer -> notify_shipped: ambiguous: no single value in the shared steps tells the groups apart",
+    "find_customer: ambiguous, a strict prefix of another"
+   ],
+   "problems": [],
+   "skipped": []
+  }
+ ]
+}
