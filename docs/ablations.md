@@ -23,7 +23,7 @@ with `python benchmarks/ablation_eval.py`.
 ## What this does and does not show
 
 - **Request-shape gate:** with a lazy router and no gate, one status request was answered by a
-  skill meant for another request type (35/36) and two more fell to the fallback path. With the gate
+  skill meant for another request type (35/36) and 3 episodes (8%) hit a guard failure and fell back. With the gate
   the lazy router costs only hit rate (33% -> 22%), never correctness.
 - **Keep-all rule:** without it, 14% of episodes hit a guard failure and fall back (4,920 vs 4,800
   tokens); the answer-relevant read was being sliced away.
