@@ -9,6 +9,7 @@ screen, NOT a published benchmark: eight cases cannot separate close models.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import time
 import urllib.error
@@ -276,10 +277,8 @@ def run_model(model: str, timeout: float) -> ModelResult:
             result.passed[scenario.name] = False
             result.errors[scenario.name] = f"{type(exc).__name__}: {exc}"
     result.seconds = time.time() - start
-    try:
+    with contextlib.suppress(Exception):
         _post("/api/generate", {"model": model, "keep_alive": 0}, 60)  # free the GPU
-    except Exception:  # noqa: S110
-        pass
     return result
 
 
@@ -305,7 +304,8 @@ def main() -> None:
     for i, r in enumerate(ranked, 1):
         marks = " | ".join("pass" if r.passed[n] else "FAIL" for n in names)
         print(
-            f"| {i} | {r.model} | {r.score}/{len(names)} | {r.seconds:.0f} | {r.tokens_per_second:.1f} | {marks} |"
+            f"| {i} | {r.model} | {r.score}/{len(names)} | {r.seconds:.0f} "
+            f"| {r.tokens_per_second:.1f} | {marks} |"
         )
     import pathlib
 
