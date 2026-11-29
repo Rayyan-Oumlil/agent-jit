@@ -128,8 +128,9 @@ async def route(
             return None, reply.tokens
         checked[param.name] = normalized
         literals.append((param.name, literal))
-    # The model picks the skill, so nothing it says may make a skill that changes things run for a
-    # request unlike the ones it was learned from. This check is plain text, not a model's opinion.
-    if skill.has_writes and not _fits_shape(skill, request, literals):
+    # The model picks the skill, so nothing it says may make a skill run for a request unlike the
+    # ones it was learned from: a writing skill could act on the wrong intent, and a read-only one
+    # would answer "Cancel order 9" without cancelling. The check is plain text, not an opinion.
+    if not _fits_shape(skill, request, literals):
         return None, reply.tokens
     return Route(skill, checked), reply.tokens

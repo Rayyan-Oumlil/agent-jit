@@ -17,6 +17,7 @@ import asyncio
 import json
 import os
 import pathlib
+import subprocess
 import tempfile
 from collections import defaultdict
 from collections.abc import Sequence
@@ -122,6 +123,21 @@ def by_kind(requests: Sequence[DeskRequest], results: Sequence[EpisodeResult]) -
     return {k: {**v, "paths": dict(v["paths"])} for k, v in table.items()}
 
 
+def git_state() -> str:
+    """HEAD and whether src/ differs from it, so a result file says which code produced it."""
+    root = pathlib.Path(__file__).parent.parent
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--", "src"], cwd=root, capture_output=True, text=True
+        ).stdout.strip()
+    except OSError:
+        return "unknown"
+    return (head or "unknown") + (" (src modified)" if dirty else "")
+
+
 def make_llm(args: argparse.Namespace) -> LLMClient:
     if args.llm == "mock":
         return ScriptedDeskLLM()
@@ -144,6 +160,7 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     prefix = "" if args.llm == "mock" else SYSTEM
     report: dict[str, Any] = {
         "meta": {
+            "git_commit": git_state(),
             "llm": args.llm,
             "model": {"ollama": args.model, "haiku": HAIKU}.get(args.llm, "scripted mock policy"),
             "per_type": args.per_type,

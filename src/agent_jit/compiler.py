@@ -49,7 +49,7 @@ class CompiledSkill:
     # Requests with their parameter values masked, one per distinct form seen in the traces, and
     # whether the skill changes anything. The router runs a writing skill only for these shapes.
     request_shapes: tuple[str, ...] = ()
-    has_writes: bool = False
+    has_writes: bool = True  # fail closed: a skill built without the flag is treated as writing
 
 
 # --------------------------------------------------------------------------- validation
@@ -253,6 +253,29 @@ def _read_paths(bindings: Sequence[StepBinding]) -> dict[int, list[Path]]:
     return reads
 
 
+def _check_item_identity(
+    reads: Mapping[int, Sequence[Path]], guards: Sequence[Guard], run_id: str
+) -> None:
+    """A value taken from a list item past the first is only safe if some field of that item is the
+    same in every trace (an ``equals`` guard); otherwise a reordered list binds the wrong item."""
+    for step, paths in reads.items():
+        for path in paths:
+            cut = max(
+                (i for i, k in enumerate(path) if isinstance(k, int) and k != 0), default=None
+            )
+            if cut is None:
+                continue
+            item = tuple(path[: cut + 1])
+            if not any(
+                g.kind == "equals" and g.step == step and tuple(g.path[: len(item)]) == item
+                for g in guards
+            ):
+                raise Refusal(
+                    f"run {run_id}: step {step} item {list(item)!r} has no field that identifies "
+                    "it across runs, so a reordered list could bind the wrong item"
+                )
+
+
 def _shapes(traces: Sequence[Trace], params: Sequence[Param]) -> set[str]:
     shapes = set()
     for i, trace in enumerate(traces):
@@ -296,7 +319,9 @@ def compile_skill(
         sliced = _slice_all(traces, keep_all=True)
         bindings = bind_arguments(sliced)
         segments = _build_template(sliced, bindings)
-    guards = synthesize(sliced, _read_paths(bindings))
+    reads = _read_paths(bindings)
+    guards = synthesize(sliced, reads)
+    _check_item_identity(reads, guards, sliced[0].run_id)
     params = _params(bindings)
     signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
     body = [*_step_lines(bindings), _return_line(segments)]
@@ -377,6 +402,17 @@ def compile_branched(
         raise Refusal("branches disagree on the shared steps")
     params = param_sets[0]
     per_group = [synthesize(g, _read_paths(b)) for g, b in zip(sliced, bound, strict=True)]
+    for g, b, pg in zip(sliced, bound, per_group, strict=True):
+        _check_item_identity(_read_paths(b), pg, g[0].run_id)
+    group_shapes = [_shapes(g, p) for g, p in zip(sliced, param_sets, strict=True)]
+    writes = any(s.effect != "read" for g in sliced for t in g for s in t.steps)
+    if writes and any(shapes != group_shapes[0] for shapes in group_shapes[1:]):
+        # The data picks the branch, the request picks the intent. If the groups are worded
+        # differently, "Cancel order N" for a delivered order would run the refund branch.
+        raise Refusal(
+            "branches that write were learned from differently worded requests; the wording could "
+            "disagree with the branch the data selects"
+        )
     body = _step_lines(bound[0], 0, head, "GUARDS_P")
     templates: list[list[str | _Piece] | None] = []
     for k, (group, steps) in enumerate(zip(sliced, bound, strict=True)):
@@ -420,16 +456,8 @@ def compile_branched(
         has_template=all(t is not None for t in templates),
         example_request=groups[0][0].request,
         schema_hashes=hashes,
-        request_shapes=tuple(
-            sorted(
-                {
-                    shape
-                    for group, group_params in zip(sliced, param_sets, strict=True)
-                    for shape in _shapes(group, group_params)
-                }
-            )
-        ),
-        has_writes=any(s.effect != "read" for g in sliced for t in g for s in t.steps),
+        request_shapes=tuple(sorted(set().union(*group_shapes))),
+        has_writes=writes,
     )
 
 

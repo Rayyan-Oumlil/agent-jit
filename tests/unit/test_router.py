@@ -163,18 +163,25 @@ async def test_digits_that_are_part_of_a_bigger_number_are_not_a_match(
 
 
 @pytest.mark.parametrize(
-    "request_text", ["Refund order 9001.", "Refund order 9001, please", "(9001)"]
+    ("request_text", "learned"),
+    [
+        ("Refund order 9001.", "Refund order {}"),
+        ("Refund order 9001, please", "Refund order {}, please"),
+        ("(9001)", "({})"),
+    ],
 )
-async def test_digits_followed_by_sentence_punctuation_still_match(request_text: str) -> None:
+async def test_digits_followed_by_sentence_punctuation_still_match(
+    request_text: str, learned: str
+) -> None:
     def trace(order: str) -> Trace:
         return make_trace(
-            f"Show order {order}",
+            learned.format(order),
             ("get_order", {"order_id": order}, {"amount": int(order[:2])}, "read"),
             answer=f"Order {order} is {int(order[:2])}.",
             run_id=order,
         )
 
-    # A read-only skill, so only the parameter matching is under test, not the request shape.
+    # A read-only skill learned from the same wording, so the parameter matching is under test.
     show = compile_skill([trace("8821"), trace("7730")], "refund")
     llm = FixedLLM('{"skill": "refund", "params": {"order_id": "9001"}}')
     assert (await route(llm, request_text, [show]))[0] == Route(show, {"order_id": "9001"})

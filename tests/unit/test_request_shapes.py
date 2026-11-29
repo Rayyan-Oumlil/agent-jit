@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from agent_jit.compiler import CompiledSkill, compile_branched, compile_skill
+from agent_jit.compiler import CompiledSkill, compile_skill
 from agent_jit.ir import Message, Reply, Trace
 from agent_jit.provenance import Param, bind_arguments, request_shape
 from agent_jit.router import route
@@ -86,38 +86,11 @@ async def test_shape_comparison_ignores_case_and_extra_spaces() -> None:
     assert routed is not None
 
 
-async def test_a_read_only_skill_is_still_routed_by_the_model_alone() -> None:
+async def test_a_read_only_skill_is_gated_by_request_shape_too() -> None:
     _, read_skill = skills()
     llm = ChosenLLM("skill_2", {"order_id": "9001"})
     routed, _ = await route(llm, "What is going on with order 9001?", [read_skill])
-    assert routed is not None
-
-
-def test_a_branched_skill_collects_the_shapes_of_every_group() -> None:
-    def flow(order: str, kind: str, tool: str, verb: str) -> Trace:
-        return make_trace(
-            f"{verb} order {order}.",
-            ("get_order", {"order_id": order}, {"kind": kind}, "read"),
-            (tool, {"order_id": order}, {"ok": True}, "write"),
-            answer=f"Done {order}.",
-            run_id=f"{kind}{order}",
-        )
-
-    skill = compile_branched(
-        [
-            [
-                flow("8821", "refund", "refund_order", "Handle"),
-                flow("7730", "refund", "refund_order", "Handle"),
-            ],
-            [
-                flow("5512", "exchange", "exchange_order", "Fix"),
-                flow("6603", "exchange", "exchange_order", "Fix"),
-            ],
-        ],
-        "handle",
-    )
-    assert skill.request_shapes == ("fix order {order_id}", "handle order {order_id}")
-    assert skill.has_writes
+    assert routed is None
 
 
 async def test_a_write_skill_ignores_punctuation_but_not_extra_words() -> None:
