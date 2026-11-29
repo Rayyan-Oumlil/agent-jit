@@ -322,33 +322,36 @@ def compile_branched(
     sliced = [_slice_all(g) for g in groups]
     disc = find_discriminator(sliced)
     if disc is None:
-        raise Refusal("ambiguous: no value in the shared steps tells the groups apart")
+        raise Refusal("ambiguous: no single value in the shared steps tells the groups apart")
     keys = [tuple(s.tool for s in g[0].steps) for g in sliced]
     split = split_index(keys)
     if split is None:
         raise Refusal("ambiguous: the groups do not diverge")
+    head = disc.step + 1  # steps up to and including the one that is read to choose a branch
+    if any(step.effect != "read" for g in sliced for step in g[0].steps[:head]):
+        raise Refusal("a write runs before the branch value is read")
     bound = [bind_arguments(g) for g in sliced]
     param_sets = [_params(b) for b in bound]
     if any(set(p) != set(param_sets[0]) for p in param_sets[1:]):
         raise Refusal("branches disagree on parameters")
-    if any(b[:split] != bound[0][:split] for b in bound[1:]):
+    if any(b[:head] != bound[0][:head] for b in bound[1:]):
         raise Refusal("branches disagree on the shared steps")
     params = param_sets[0]
     per_group = [synthesize(g) for g in sliced]
-    body = _step_lines(bound[0], 0, split, "GUARDS_P")
+    body = _step_lines(bound[0], 0, head, "GUARDS_P")
     templates: list[list[str | _Piece] | None] = []
     for k, (group, steps) in enumerate(zip(sliced, bound, strict=True)):
         test = _test_source(disc, disc.values[keys[k]])
         segments = _build_template(group, steps)
         templates.append(segments)
         body.append(f"    {'if' if k == 0 else 'elif'} {test}:")
-        body.extend(_step_lines(steps, split, None, f"GUARDS_{k}", "        "))
+        body.extend(_step_lines(steps, head, None, f"GUARDS_{k}", "        "))
         body.append(_return_line(segments, "        "))
     body.extend(["    ctx.fail('unknown branch value')", "    return None"])
     by_name = {s.name: s for s in specs}
     used = tuple(dict.fromkeys(t for key in keys for t in key))
     hashes = {t: schema_hash(by_name[t]) for t in used if t in by_name}
-    guard_defs = [_guards_source(_shared_prefix_guards(per_group, split), "GUARDS_P")] + [
+    guard_defs = [_guards_source(_shared_prefix_guards(per_group, head), "GUARDS_P")] + [
         _guards_source(pg, f"GUARDS_{k}") for k, pg in enumerate(per_group)
     ]
     signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
@@ -506,7 +509,11 @@ def _check_body(body: Sequence[ast.stmt], names: set[str]) -> None:
 
 
 def _check_function(fn: ast.AsyncFunctionDef, guard_names: set[str]) -> None:
+    if fn.decorator_list or fn.returns is not None or getattr(fn, "type_params", None):
+        raise ValueError("decorators, annotations and type parameters are not allowed")
     a = fn.args
+    if any(x.annotation is not None for x in [*a.args, *a.kwonlyargs]):
+        raise ValueError("annotations are not allowed")
     plain = [x.arg for x in a.args]
     if plain != ["ctx"] or a.posonlyargs or a.vararg or a.kwarg or a.defaults:
         raise ValueError("run must take ctx and keyword-only parameters")

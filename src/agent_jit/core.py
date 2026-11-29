@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -17,7 +17,7 @@ from agent_jit.runtime import execute, synthetic_history
 from agent_jit.slicer import slice_trace
 from agent_jit.stats import CircuitBreaker, RunStats, StatsBook
 from agent_jit.store import TraceStore
-from agent_jit.tools import Agent, LLMClient, ToolCaller, schema_hash
+from agent_jit.tools import Agent, LLMClient, ToolCaller, ToolSpec, schema_hash
 from agent_jit.tracer import RecordingLLM, RecordingTools
 
 SuccessCheck = Callable[[Trace], bool]
@@ -103,6 +103,7 @@ class Wrapped:
         self._skills: dict[SkillKey, CompiledSkill] = {}
         self._groups: dict[GroupKey, list[Trace]] = {}
         self._loaded = False
+        self._ns = uuid.uuid4().hex[:8]  # keeps a shared breaker's keys apart per wrapped agent
         self._attempted: dict[str, object] = {}
         self._made = 0
         self._router_spent = 0
@@ -150,18 +151,36 @@ class Wrapped:
             result = await self._run_plain(request, run_id, tools, router_tokens)
         else:
             result = await self._run_compiled(routed, request, run_id, tools, router_tokens)
-            self._breaker.record(routed.skill.name, result.path == "fallback")
+            self._breaker.record(self._breaker_key(routed.skill), result.path == "fallback")
         self._stats.add(result)
         return result
 
+    def _breaker_key(self, skill: CompiledSkill) -> str:
+        return f"{self._ns}:{skill.name}"
+
+    def _specs_for(self, tools: Iterable[str]) -> list[ToolSpec]:
+        """Specs of the named tools, found by ``spec`` as the runtime does (not by ``specs``)."""
+        found = []
+        for name in dict.fromkeys(tools):
+            try:
+                found.append(self._tools.spec(name))
+            except KeyError:
+                continue
+        return found
+
+    def _next_name(self) -> str:
+        n = self._made + 1
+        while (self._skills_dir / f"skill_{n}.py").exists():  # another agent's file
+            n += 1
+        return f"skill_{n}"
+
     def _offered(self) -> tuple[CompiledSkill, ...]:
         """Skills the router may pick: current schemas and a breaker that has not tripped."""
-        specs = self._tools.specs()
         offered = []
         for skill in self._skills.values():
-            if not skill_is_current(skill, specs):
+            if not skill_is_current(skill, self._specs_for(skill.tools)):
                 self._disabled[skill.name] = "a tool schema changed since it was compiled"
-            elif self._breaker.tripped(skill.name):
+            elif self._breaker.tripped(self._breaker_key(skill)):
                 self._disabled[skill.name] = "it fell back too often (circuit breaker)"
             else:
                 self._disabled.pop(skill.name, None)
@@ -247,7 +266,8 @@ class Wrapped:
         key = self._add_to_groups(trace)
         if not key:
             return
-        hashes = {s.name: schema_hash(s) for s in self._tools.specs()}
+        seen = {tool for g in self._groups.values() for t in g for tool in t.schemas}
+        hashes = {s.name: schema_hash(s) for s in self._specs_for(seen)}
         family: dict[GroupKey, list[Trace]] = {}
         for k, group in self._groups.items():
             fresh = [t for t in group if _is_fresh(t, hashes)]
@@ -275,11 +295,12 @@ class Wrapped:
 
     def _covered(self, first_tool: str) -> set[GroupKey]:
         """Groups an up-to-date skill already handles, tripped or not."""
-        specs = self._tools.specs()
         covered: set[GroupKey] = set()
         for skill_key, skill in self._skills.items():
             # A tripped skill still counts: recompiling the same traces would only re-trip it.
-            if skill_is_current(skill, specs) and skill_key[0][0] == first_tool:
+            if skill_key[0][0] == first_tool and skill_is_current(
+                skill, self._specs_for(skill.tools)
+            ):
                 covered.update(skill_key)
         return covered
 
@@ -297,9 +318,11 @@ class Wrapped:
         groups = list(family.values())
         if not self._worth_it(keys, [t for g in groups for t in g]):
             return True  # declined on cost: do not also compile the members one by one
-        name = f"skill_{self._made + 1}"
+        name = self._next_name()
         try:
-            skill = compile_branched(groups, name, self._min_support, self._tools.specs())
+            skill = compile_branched(
+                groups, name, self._min_support, self._specs_for(_tools_of(groups))
+            )
         except Refusal as exc:
             self._refusals.append(f"{' | '.join(' -> '.join(k) for k in keys)}: {exc}")
             return False
@@ -314,9 +337,11 @@ class Wrapped:
     def _compile_group(self, key: GroupKey, traces: list[Trace]) -> None:
         if not self._worth_it((key,), traces):
             return
-        name = f"skill_{self._made + 1}"
+        name = self._next_name()
         try:
-            skill = compile_skill(traces, name, self._min_support, self._tools.specs())
+            skill = compile_skill(
+                traces, name, self._min_support, self._specs_for(_tools_of([traces]))
+            )
         except Refusal as exc:
             self._refusals.append(f"{' -> '.join(key)}: {exc}")
             return
@@ -338,6 +363,10 @@ class Wrapped:
             (self._skills_dir / f"{skill.name}.py").write_text(skill.source, encoding="utf-8")
         except OSError as exc:
             self._problems.append(f"skill {skill.name} kept in memory but not written: {exc}")
+
+
+def _tools_of(groups: Sequence[Sequence[Trace]]) -> list[str]:
+    return [tool for g in groups for t in g for tool in t.schemas]
 
 
 def _group_key(trace: Trace) -> GroupKey:

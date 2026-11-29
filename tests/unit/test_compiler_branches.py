@@ -189,10 +189,10 @@ def test_guard_shaped_parameter_names_are_reserved() -> None:
         compile_skill([trace("8821"), trace("7730")], "go")
 
 
-def _status_trace(order: str, kind: str, status: str, tool: str) -> Trace:
+def _status_trace(order: str, kind: str, amount: int, tool: str) -> Trace:
     return make_trace(
         f"Handle order {order}",
-        ("get_order", {"order_id": order}, {"kind": kind, "status": status}, "read"),
+        ("get_order", {"order_id": order}, {"kind": kind, "amount": amount}, "read"),
         (tool, {"order_id": order}, {"ok": True}, "write"),
         answer=f"Done {order}.",
         run_id=f"{tool}{order}",
@@ -203,12 +203,12 @@ async def test_a_groups_own_prefix_guards_still_stop_its_write() -> None:
     skill = compile_branched(
         [
             [
-                _status_trace("8821", "refund", "delivered", "refund_order"),
-                _status_trace("7730", "refund", "delivered", "refund_order"),
+                _status_trace("8821", "refund", 10, "refund_order"),
+                _status_trace("7730", "refund", 20, "refund_order"),
             ],
             [
-                _status_trace("5512", "exchange", "shipped", "exchange_order"),
-                _status_trace("6603", "exchange", "shipped", "exchange_order"),
+                _status_trace("5512", "exchange", -10, "exchange_order"),
+                _status_trace("6603", "exchange", -20, "exchange_order"),
             ],
         ],
         "handle",
@@ -219,8 +219,8 @@ async def test_a_groups_own_prefix_guards_still_stop_its_write() -> None:
     ran: list[str] = []
     registry = ToolRegistry()
 
-    async def get_order(order_id: str) -> dict[str, str]:
-        return {"kind": "refund", "status": "cancelled"}
+    async def get_order(order_id: str) -> dict[str, Any]:
+        return {"kind": "refund", "amount": -5}
 
     async def refund_order(order_id: str) -> dict[str, bool]:
         ran.append("refund_order")

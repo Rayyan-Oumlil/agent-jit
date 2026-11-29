@@ -59,6 +59,7 @@ def find_discriminator(groups: Sequence[Sequence[Trace]]) -> Discriminator | Non
     split = split_index(keys)
     if split is None:
         return None
+    found_all: list[Discriminator] = []
     for step in range(split):
         if not all(t.steps[step].ok for g in groups for t in g):
             continue
@@ -68,5 +69,6 @@ def find_discriminator(groups: Sequence[Sequence[Trace]]) -> Discriminator | Non
             except LookupError:
                 continue
             if len({(type(v), v) for v in found}) == len(found):
-                return Discriminator(step, path, dict(zip(keys, found, strict=True)))
-    return None
+                found_all.append(Discriminator(step, path, dict(zip(keys, found, strict=True))))
+    # Two different values that both separate the groups may be a coincidence: refuse.
+    return found_all[0] if len(found_all) == 1 else None

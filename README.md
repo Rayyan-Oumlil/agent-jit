@@ -105,6 +105,9 @@ async def run(ctx, *, order_id):
 - An id written with a prefix (`ORD-9001` for tool value `9001`) binds only when every trace uses
   the same prefix. Numbers written like `1,234` are not matched in requests, so those requests go
   to the plain agent.
+- Traces recorded before milestone 2 carry no schema hashes, so they are never used for compiling.
+- Branching refuses when two different values both separate the groups (a coincidence is likelier
+  than a decision) or when a write happens before the branch value is read.
 - Branches need a categorical discriminator: a boolean or a short, digit-free string read in a step
   before the groups diverge. A request kind whose tool sequence is a strict prefix of another's
   cannot be separated and is refused as ambiguous. A skill compiled for one kind can capture the
