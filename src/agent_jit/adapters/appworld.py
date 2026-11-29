@@ -59,9 +59,12 @@ def _parse(output: str) -> Any:
     text = output.strip()
     for parser in (json.loads, ast.literal_eval):
         try:
-            return parser(text)
+            parsed = parser(text)
         except (ValueError, SyntaxError, RecursionError, MemoryError):
             continue
+        # Plain, shallow JSON only: how deep a parser goes before it gives up depends on the Python
+        # version, and a hostile nesting must not reach the trace store as a structure.
+        return parsed if _is_json(parsed) else text
     return text
 
 

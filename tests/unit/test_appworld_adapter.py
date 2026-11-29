@@ -125,3 +125,9 @@ async def test_deeply_nested_output_is_returned_as_text_not_a_crash() -> None:
     nested = "[" * 5000 + "]" * 5000
     result = await AppWorldTools(FakeWorld(nested), DOCS).call("spotify__show_account", {})
     assert isinstance(result, str)
+
+
+async def test_output_nested_deeper_than_the_limit_is_text_on_every_python_version() -> None:
+    nested = "[" * 200 + "]" * 200  # parses fine on every version, but is no tool result
+    result = await AppWorldTools(FakeWorld(nested), DOCS).call("spotify__show_account", {})
+    assert isinstance(result, str)
