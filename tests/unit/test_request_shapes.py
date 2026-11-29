@@ -157,3 +157,29 @@ async def test_a_parameter_may_span_as_many_words_as_it_did_when_learned() -> No
 def test_overlapping_parameter_spans_have_no_shape() -> None:
     with pytest.raises(ValueError, match="overlap"):
         request_shape("Refund order 9001", [("a", "order 9001"), ("b", "9001")])
+
+
+async def test_a_value_with_characters_the_learned_values_never_had_is_not_routed() -> None:
+    write_skill, _ = skills()  # order ids learned as digits only
+    for smuggled in ("9001;cancel-order-5555", "A9001", "9001,5555", "9001 "):
+        llm = ChosenLLM("skill_1", {"order_id": smuggled})
+        assert (await route(llm, f"Refund order {smuggled}", [write_skill]))[0] is None, smuggled
+    assert (
+        await route(ChosenLLM("skill_1", {"order_id": "5555"}), "Refund order 5555", [write_skill])
+    )[0]
+
+
+async def test_prefixed_ids_and_names_keep_their_own_alphabet() -> None:
+    def tag(order: str) -> Trace:
+        return make_trace(
+            f"Close ticket {order}",
+            ("close", {"ticket": order}, {"ok": True}, "write"),
+            answer=f"Closed {order}.",
+            run_id=order,
+        )
+
+    skill = compile_skill([tag("ORD-9001"), tag("ORD-7730")], "close")
+    ok = ChosenLLM("close", {"ticket": "ORD-5555"})
+    assert (await route(ok, "Close ticket ORD-5555", [skill]))[0] is not None
+    underscore = ChosenLLM("close", {"ticket": "ORD_5555"})
+    assert (await route(underscore, "Close ticket ORD_5555", [skill]))[0] is None

@@ -200,11 +200,19 @@ def request_shape(request: str, literals: Sequence[tuple[str, str]]) -> str:
 
 
 def literal_fits(texts: Sequence[str], literal: str) -> bool:
-    """True when ``literal`` has as many words as one of the texts the parameter was learned from.
+    """True when ``literal`` looks like the texts the parameter was learned from.
 
-    A parameter learned from single tokens (an id) must not be matched to a longer stretch of the
-    request that would hide extra instructions inside it."""
-    return bool(texts) and len(literal.split()) in {len(t.split()) for t in texts}
+    It must have the number of words of one of them and use only their kinds of characters:
+    letters and digits only if some learned text had them, and only the punctuation and spaces
+    they contained. An id learned as digits cannot become ``9001;cancel-order-5555``."""
+    if not texts or len(literal.split()) not in {len(t.split()) for t in texts}:
+        return False
+    letters = any(c.isalpha() for t in texts for c in t)
+    digits = any(c.isdigit() for t in texts for c in t)
+    others = {c for t in texts for c in t if not c.isalnum()}
+    return all(
+        (c.isalpha() and letters) or (c.isdigit() and digits) or c in others for c in literal
+    )
 
 
 def find_in_request(request: str, needle: str, ignore_case: bool) -> str | None:
