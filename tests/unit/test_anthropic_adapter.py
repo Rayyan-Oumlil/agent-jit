@@ -1,0 +1,104 @@
+"""The Anthropic client adapter, tested with a fake SDK client (no network, no key)."""
+
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from agent_jit.adapters.anthropic import ALLOWED_MODELS, AnthropicLLM, BudgetExceeded
+from agent_jit.ir import Message, ToolCallReq
+from agent_jit.tools import ToolSpec
+
+MODEL = "claude-haiku-5-5"
+
+
+def response(*blocks: Any, inp: int = 10, out: int = 5, cw: int = 0, cr: int = 0) -> Any:
+    usage = SimpleNamespace(
+        input_tokens=inp,
+        output_tokens=out,
+        cache_creation_input_tokens=cw,
+        cache_read_input_tokens=cr,
+    )
+    return SimpleNamespace(content=list(blocks), usage=usage)
+
+
+def text(value: str) -> Any:
+    return SimpleNamespace(type="text", text=value)
+
+
+def tool_use(id_: str, name: str, args: dict[str, Any]) -> Any:
+    return SimpleNamespace(type="tool_use", id=id_, name=name, input=args)
+
+
+class FakeClient:
+    def __init__(self, *responses: Any) -> None:
+        self.responses = list(responses)
+        self.requests: list[dict[str, Any]] = []
+        self.messages = SimpleNamespace(create=self._create)
+
+    async def _create(self, **kwargs: Any) -> Any:
+        self.requests.append(kwargs)
+        return self.responses.pop(0)
+
+
+TOOLS = (
+    ToolSpec("a__read", {"type": "object", "properties": {}, "description": "Read."}, "read"),
+    ToolSpec("a__write", {"type": "object", "properties": {}, "description": "Write."}),
+)
+
+
+def test_only_haiku_is_allowed() -> None:
+    assert {MODEL} == ALLOWED_MODELS
+    with pytest.raises(ValueError, match="not allowed"):
+        AnthropicLLM(FakeClient(), "claude-opus-5-5", budget_tokens=100)
+
+
+async def test_converts_messages_and_tools() -> None:
+    client = FakeClient(response(text("ok")))
+    llm = AnthropicLLM(client, MODEL, budget_tokens=1000)
+    history = [
+        Message("user", "hi"),
+        Message("assistant", "", tool_calls=(ToolCallReq("c1", "a__read", {"x": 1}),)),
+        Message("tool", '{"v": 2}', tool_call_id="c1"),
+    ]
+    await llm.complete(history, TOOLS)
+    sent = client.requests[0]
+    assert sent["model"] == MODEL
+    assert sent["messages"][0] == {"role": "user", "content": "hi"}
+    assert sent["messages"][1]["content"] == [
+        {"type": "tool_use", "id": "c1", "name": "a__read", "input": {"x": 1}}
+    ]
+    assert sent["messages"][2] == {
+        "role": "user",
+        "content": [{"type": "tool_result", "tool_use_id": "c1", "content": '{"v": 2}'}],
+    }
+    assert sent["tools"][0] == {
+        "name": "a__read",
+        "description": "Read.",
+        "input_schema": {"type": "object", "properties": {}},
+    }
+    assert "cache_control" not in sent["tools"][0]
+    assert sent["tools"][-1]["cache_control"] == {"type": "ephemeral"}
+
+
+async def test_reply_carries_tool_calls_and_all_token_kinds() -> None:
+    client = FakeClient(
+        response(text("thinking"), tool_use("c9", "a__read", {"k": "v"}), inp=10, out=5, cw=3, cr=2)
+    )
+    reply = await AnthropicLLM(client, MODEL, budget_tokens=1000).complete(
+        [Message("user", "hi")], TOOLS
+    )
+    assert reply.content == "thinking"
+    assert reply.tool_calls == (ToolCallReq("c9", "a__read", {"k": "v"}),)
+    assert reply.tokens == 20
+
+
+async def test_budget_is_checked_before_each_call() -> None:
+    client = FakeClient(response(text("one"), inp=60, out=40), response(text("two")))
+    llm = AnthropicLLM(client, MODEL, budget_tokens=100)
+    await llm.complete([Message("user", "hi")], TOOLS)
+    assert llm.tokens_used == 100
+    with pytest.raises(BudgetExceeded):
+        await llm.complete([Message("user", "again")], TOOLS)
+    assert len(client.requests) == 1
+    assert llm.calls == 1
