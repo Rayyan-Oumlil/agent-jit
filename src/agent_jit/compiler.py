@@ -248,8 +248,12 @@ def _read_paths(bindings: Sequence[StepBinding]) -> dict[int, list[Path]]:
     return reads
 
 
-def _slice_all(traces: Sequence[Trace]) -> list[Trace]:
-    sliced = [slice_trace(t) for t in traces]
+def _dropped_steps(sliced: Sequence[Trace], original: Sequence[Trace]) -> bool:
+    return any(s.steps != o.steps for s, o in zip(sliced, original, strict=True))
+
+
+def _slice_all(traces: Sequence[Trace], keep_all: bool = False) -> list[Trace]:
+    sliced = list(traces) if keep_all else [slice_trace(t) for t in traces]
     for original, trace in zip(traces, sliced, strict=True):
         if not trace.steps:
             raise Refusal(f"run {original.run_id} has no tool calls worth compiling")
@@ -269,9 +273,15 @@ def compile_skill(
     _check_traces(traces, name, min_support)
     sliced = _slice_all(traces)
     bindings = bind_arguments(sliced)
+    segments = _build_template(sliced, bindings)
+    if segments is None and _dropped_steps(sliced, traces):
+        # The answer is not a copy of tool outputs, so the model will have to compute it from the
+        # data of the run. A read the slice judged dead may be where that data came from: keep all.
+        sliced = _slice_all(traces, keep_all=True)
+        bindings = bind_arguments(sliced)
+        segments = _build_template(sliced, bindings)
     guards = synthesize(sliced, _read_paths(bindings))
     params = _params(bindings)
-    segments = _build_template(sliced, bindings)
     signature = "ctx, *, " + ", ".join(p.name for p in params) if params else "ctx"
     body = [*_step_lines(bindings), _return_line(segments)]
     by_name = {s.name: s for s in specs}
@@ -358,6 +368,12 @@ def compile_branched(
         body.append(f"    {'if' if k == 0 else 'elif'} {test}:")
         body.extend(_step_lines(steps, head, None, f"GUARDS_{k}", "        "))
         body.append(_return_line(segments, "        "))
+    if any(t is None for t in templates) and _dropped_steps(
+        [t for g in sliced for t in g], [t for g in groups for t in g]
+    ):
+        raise Refusal(
+            "the answer is not fully templated and a read it may depend on was sliced away"
+        )
     body.extend(["    ctx.fail('unknown branch value')", "    return None"])
     by_name = {s.name: s for s in specs}
     used = tuple(dict.fromkeys(t for key in keys for t in key))

@@ -208,11 +208,14 @@ class Wrapped:
         self, routed: Route, request: str, run_id: str, tools: JournaledTools, router_tokens: int
     ) -> RunResult:
         outcome = await execute(routed.skill, routed.params, tools)
+        phrasing = 0
         if outcome.failure is None:
             if outcome.answer is not None:
                 return RunResult(outcome.answer, "compiled", 0, router_tokens, 0, 0)
             reply = await self._llm.complete(synthetic_history(request, outcome.steps), [])
-            return RunResult(reply.content, "compiled", 0, router_tokens, 0, reply.tokens)
+            if not reply.tool_calls:
+                return RunResult(reply.content, "compiled", 0, router_tokens, 0, reply.tokens)
+            phrasing = reply.tokens  # the model needs more tools than the skill ran: hand over
         tools.start_replay()
         llm, recorder = RecordingLLM(self._llm), RecordingTools(tools)
         history = synthetic_history(request, outcome.steps)
@@ -225,7 +228,7 @@ class Wrapped:
         steps = _renumbered(outcome.steps, recorder.steps)
         # Saved so nothing is lost, but success stays None: fallback runs are never compiled.
         self._save(Trace(run_id, request, steps, answer, llm.tokens, None))
-        return RunResult(answer, "fallback", llm.calls, router_tokens, llm.tokens, 0)
+        return RunResult(answer, "fallback", llm.calls, router_tokens, llm.tokens, phrasing)
 
     def _save(self, trace: Trace) -> bool:
         try:
