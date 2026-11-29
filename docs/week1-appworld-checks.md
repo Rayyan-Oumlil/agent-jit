@@ -32,13 +32,14 @@ proposal pending, with model names, call counts and a cost estimate, before anyt
 
 ## Run results (2026-11-29, local install, no API spend)
 Installed `appworld` 0.1.3.post1 (PyPI) in a venv outside the repo, Python 3.11.9, Windows 11.
-`appworld install` and `appworld download data` succeeded; data is 178 MB.
+`appworld install` and `appworld download data` succeeded. Numbers below come from
+`benchmarks/appworld_facts.py` (raw: `benchmarks/results/appworld_facts.json`); the data folder is 169,575,739 bytes.
 
 | Finding | Evidence |
 |---|---|
 | Correction to check 2: the PyPI release has no `world.mcp` | `AppWorld` object has no `mcp` attribute; no "mcp" in the package source. The README's MCP support is not in 0.1.3.post1. |
 | Function-calling docs do exist | `data/api_docs/function_calling/*.json`: 457 tools over 11 apps (spotify 91, amazon 66, splitwise 65, todoist 56, venmo 54, gmail 42, phone 30, file_system 26, simple_note 17, supervisor 6, api_docs 4). |
-| The full tool list is too big for a small local model | 290,477 characters of schema in total; spotify alone is 54,874 characters. Local models were screened at `num_ctx` 4096. |
+| The full tool list is too big for a small local model | 256,659 characters of compact schema JSON in total (canary strings removed); spotify alone is 48,140. Local models were screened at `num_ctx` 4096. |
 | Each task allows all 11 apps | Train task `82e2fac_1` lists all 11 in `allowed_apps`, so app filtering needs a router step. |
 | Windows needs `timeout_seconds=None` | `AppWorld.execute` calls `signal.SIGALRM`, which Windows lacks. Passing `timeout_seconds=None` works. |
 | Splits | train 90 tasks, dev 57 tasks. |
@@ -58,7 +59,7 @@ Raw results: `benchmarks/results/appworld_check1.json`. Setup: every ninth train
 | qwen3.5:9b | 0/10 | 3 | 4 | 9 | 16,360 | 706 s |
 
 What the runs show (read from transcripts and the JSON, not inferred):
-- The scorer works: submitting the known answer for task `82e2fac_1` through the same code path gives `success=True`.
+- The scorer works: `benchmarks/appworld_facts.py` submits nothing (`success=False`) and then the known answer for task `82e2fac_1` (`success=True`) through the same code path.
 - gemma4:e4b follows the login steps and finishes 8 of 10 tasks, but gives up with a "could not find it" answer after
   picking the wrong tools (for example `show_liked_playlists` instead of listing the playlist library).
 - nemotron-3-nano:4b skips the login, calls APIs with invented ids and an empty or made-up token, and after a nudge

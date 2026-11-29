@@ -55,7 +55,7 @@ def test_only_haiku_is_allowed() -> None:
 
 async def test_converts_messages_and_tools() -> None:
     client = FakeClient(response(text("ok")))
-    llm = AnthropicLLM(client, MODEL, budget_tokens=1000)
+    llm = AnthropicLLM(client, MODEL, budget_tokens=100_000)
     history = [
         Message("user", "hi"),
         Message("assistant", "", tool_calls=(ToolCallReq("c1", "a__read", {"x": 1}),)),
@@ -85,7 +85,7 @@ async def test_reply_carries_tool_calls_and_all_token_kinds() -> None:
     client = FakeClient(
         response(text("thinking"), tool_use("c9", "a__read", {"k": "v"}), inp=10, out=5, cw=3, cr=2)
     )
-    reply = await AnthropicLLM(client, MODEL, budget_tokens=1000).complete(
+    reply = await AnthropicLLM(client, MODEL, budget_tokens=100_000).complete(
         [Message("user", "hi")], TOOLS
     )
     assert reply.content == "thinking"
@@ -94,11 +94,43 @@ async def test_reply_carries_tool_calls_and_all_token_kinds() -> None:
 
 
 async def test_budget_is_checked_before_each_call() -> None:
-    client = FakeClient(response(text("one"), inp=60, out=40), response(text("two")))
-    llm = AnthropicLLM(client, MODEL, budget_tokens=100)
+    client = FakeClient(response(text("one"), inp=1000, out=500), response(text("two")))
+    llm = AnthropicLLM(client, MODEL, budget_tokens=1500, max_output_tokens=100)
     await llm.complete([Message("user", "hi")], TOOLS)
-    assert llm.tokens_used == 100
+    assert llm.tokens_used == 1500
     with pytest.raises(BudgetExceeded):
         await llm.complete([Message("user", "again")], TOOLS)
     assert len(client.requests) == 1
     assert llm.calls == 1
+
+
+async def test_a_call_that_could_overshoot_the_budget_is_refused_before_it_is_made() -> None:
+    client = FakeClient(response(text("x")), response(text("y")))
+    llm = AnthropicLLM(client, MODEL, budget_tokens=500, max_output_tokens=400)
+    with pytest.raises(BudgetExceeded):
+        await llm.complete([Message("user", "x" * 3000)], ())
+    assert client.requests == []
+    await llm.complete([Message("user", "hi")], ())
+    assert len(client.requests) == 1
+
+
+async def test_history_with_tool_blocks_still_declares_the_tools_it_mentions() -> None:
+    client = FakeClient(response(text("ok")))
+    history = [
+        Message("user", "hi"),
+        Message("assistant", "", tool_calls=(ToolCallReq("c1", "a__read", {}),)),
+        Message("tool", "{}", tool_call_id="c1"),
+    ]
+    await AnthropicLLM(client, MODEL, 100_000).complete(history, ())
+    assert [t["name"] for t in client.requests[0]["tools"]] == ["a__read"]
+
+
+async def test_usage_is_tracked_per_token_kind() -> None:
+    client = FakeClient(
+        response(text("a"), inp=10, out=5, cw=3, cr=2), response(text("b"), inp=1, out=1, cr=4)
+    )
+    llm = AnthropicLLM(client, MODEL, 100_000)
+    await llm.complete([Message("user", "x")], ())
+    await llm.complete([Message("user", "y")], ())
+    assert llm.usage == {"input": 11, "output": 6, "cache_write": 3, "cache_read": 6}
+    assert llm.tokens_used == 26

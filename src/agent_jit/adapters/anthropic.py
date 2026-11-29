@@ -6,6 +6,7 @@ The SDK client is injected (an ``anthropic.AsyncAnthropic`` or anything with an 
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from typing import Any
 
@@ -53,14 +54,22 @@ def _messages_json(messages: Sequence[Message]) -> list[dict[str, Any]]:
     return out
 
 
+_USAGE_FIELDS = {
+    "input": "input_tokens",
+    "output": "output_tokens",
+    "cache_write": "cache_creation_input_tokens",
+    "cache_read": "cache_read_input_tokens",
+}
+
+
 def _tokens(usage: Any) -> int:
-    kinds = (
-        "input_tokens",
-        "output_tokens",
-        "cache_creation_input_tokens",
-        "cache_read_input_tokens",
-    )
-    return sum(int(getattr(usage, kind, 0) or 0) for kind in kinds)
+    return sum(int(getattr(usage, field, 0) or 0) for field in _USAGE_FIELDS.values())
+
+
+def _declared_tools(messages: Sequence[Message]) -> list[dict[str, Any]]:
+    """Bare definitions for tools named in the history, for requests that pass no tool list."""
+    names = dict.fromkeys(c.name for m in messages for c in m.tool_calls)
+    return [{"name": n, "description": "", "input_schema": {"type": "object"}} for n in names]
 
 
 class AnthropicLLM:
@@ -73,14 +82,25 @@ class AnthropicLLM:
         self._model = model
         self._budget = budget_tokens
         self._max_output = max_output_tokens
-        self.tokens_used = 0
-        self.calls = 0
+        self._usage = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
+        self._calls = 0
+
+    @property
+    def usage(self) -> dict[str, int]:
+        """Tokens by kind, since each kind is priced differently."""
+        return dict(self._usage)
+
+    @property
+    def tokens_used(self) -> int:
+        return sum(self._usage.values())
+
+    @property
+    def calls(self) -> int:
+        return self._calls
 
     async def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply:
-        if self.tokens_used >= self._budget:
-            raise BudgetExceeded(f"used {self.tokens_used} of {self._budget} tokens")
-        tool_json = [_tool_json(spec) for spec in tools]
-        if tool_json:
+        tool_json = [_tool_json(spec) for spec in tools] or _declared_tools(messages)
+        if tools:
             tool_json[-1]["cache_control"] = {"type": "ephemeral"}  # cache the whole tool list
         kwargs: dict[str, Any] = {
             "model": self._model,
@@ -89,14 +109,22 @@ class AnthropicLLM:
         }
         if tool_json:
             kwargs["tools"] = tool_json
+        # A rough size (3 characters per token) plus the largest possible reply: refuse a call
+        # that could take the spend past the budget, instead of noticing afterwards.
+        estimate = len(json.dumps(kwargs)) // 3 + self._max_output
+        if self.tokens_used + estimate > self._budget:
+            raise BudgetExceeded(
+                f"used {self.tokens_used} of {self._budget} tokens; next call could use {estimate}"
+            )
         response = await self._client.messages.create(**kwargs)
-        self.calls += 1
-        used = _tokens(response.usage)
-        self.tokens_used += used
+        self._calls += 1
+        usage = response.usage
+        for kind, field in _USAGE_FIELDS.items():
+            self._usage[kind] += int(getattr(usage, field, 0) or 0)
         text = "".join(b.text for b in response.content if b.type == "text")
         calls = tuple(
             ToolCallReq(b.id, b.name, dict(b.input))
             for b in response.content
             if b.type == "tool_use"
         )
-        return Reply(text, calls, used)
+        return Reply(text, calls, _tokens(usage))

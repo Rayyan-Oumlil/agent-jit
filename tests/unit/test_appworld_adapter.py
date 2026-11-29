@@ -107,3 +107,21 @@ def test_spec_lookup_and_listing() -> None:
     assert tools.spec("spotify__like_song").effect == "write"
     with pytest.raises(KeyError):
         tools.spec("missing")
+
+
+class Evil:
+    def __repr__(self) -> str:
+        return "__import__('os').system('boom')"
+
+
+async def test_non_json_arguments_are_rejected_before_anything_runs() -> None:
+    world = FakeWorld("{}")
+    with pytest.raises(ToolRejected, match="JSON"):
+        await AppWorldTools(world, DOCS).call("spotify__show_account", {"access_token": Evil()})
+    assert world.code == []
+
+
+async def test_deeply_nested_output_is_returned_as_text_not_a_crash() -> None:
+    nested = "[" * 5000 + "]" * 5000
+    result = await AppWorldTools(FakeWorld(nested), DOCS).call("spotify__show_account", {})
+    assert isinstance(result, str)

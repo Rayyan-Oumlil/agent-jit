@@ -39,12 +39,28 @@ def specs_from_docs(docs: Sequence[Mapping[str, Any]]) -> tuple[ToolSpec, ...]:
     return tuple(specs)
 
 
+_JSON_SCALARS = (str, bool, int, float, type(None))
+
+
+def _is_json(value: Any, depth: int = 0) -> bool:
+    """True for plain JSON values only: their ``repr`` is a safe literal to embed in code."""
+    if depth > 50:
+        return False
+    if type(value) in _JSON_SCALARS:
+        return True
+    if type(value) in (list, tuple):
+        return all(_is_json(v, depth + 1) for v in value)
+    if type(value) is dict:
+        return all(type(k) is str and _is_json(v, depth + 1) for k, v in value.items())
+    return False
+
+
 def _parse(output: str) -> Any:
     text = output.strip()
     for parser in (json.loads, ast.literal_eval):
         try:
             return parser(text)
-        except (ValueError, SyntaxError):
+        except (ValueError, SyntaxError, RecursionError, MemoryError):
             continue
     return text
 
@@ -65,6 +81,8 @@ class AppWorldTools:
 
     async def call(self, name: str, args: Mapping[str, Any]) -> Any:
         self.spec(name)  # unknown names never reach world.execute
+        if not _is_json(dict(args)):
+            raise ToolRejected("arguments must be plain JSON values")
         app, _, api = name.partition("__")
         output = self._world.execute(f"print(apis.{app}.{api}(**{dict(args)!r}))")
         if output.startswith("Execution failed"):

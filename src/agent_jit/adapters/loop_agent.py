@@ -29,5 +29,7 @@ async def tool_loop_agent(
                 result = await tools.call(call.name, call.args)
             except ToolRejected as exc:
                 result = {"error": str(exc)}
+            except KeyError as exc:  # a tool the model invented: tell it, do not abort
+                result = {"error": str(exc.args[0]) if exc.args else "unknown tool"}
             messages.append(Message("tool", json.dumps(result, default=str), tool_call_id=call.id))
     raise RuntimeError("agent did not finish")

@@ -57,3 +57,20 @@ async def test_loop_agent_raises_when_turn_cap_is_hit() -> None:
     registry.register("ping", ping, {}, effect="read")
     with pytest.raises(RuntimeError, match="did not finish"):
         await tool_loop_agent("go", AlwaysCalls(), registry, [], max_turns=3)
+
+
+class CallsGhost:
+    def __init__(self) -> None:
+        self.seen: list[Message] = []
+
+    async def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply:
+        if messages[-1].role == "user":
+            return Reply("", (ToolCallReq("g1", "ghost", {}),), tokens=1)
+        self.seen.append(messages[-1])
+        return Reply("recovered", tokens=1)
+
+
+async def test_loop_agent_feeds_an_unknown_tool_back_as_an_error_result() -> None:
+    llm = CallsGhost()
+    assert await tool_loop_agent("go", llm, ToolRegistry(), []) == "recovered"
+    assert "unknown tool" in json.loads(llm.seen[0].content)["error"]

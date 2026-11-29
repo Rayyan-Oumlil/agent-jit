@@ -83,22 +83,40 @@ async def run_episodes(
     compile_tokens: Callable[[], int] = lambda: 0,
     fatal: tuple[type[Exception], ...] = (),
     clock: Callable[[], float] = time.perf_counter,
+    llm_tokens: Callable[[], int] | None = None,
 ) -> Outcome:
+    """Run each episode, score it with its own check, and attribute tokens and compile cost.
+
+    ``llm_tokens`` reads the model client's running total; when given, an episode's tokens are the
+    change in that total, so a crashed or interrupted episode still carries what it spent. Latency
+    stops before the check runs. A ``fatal`` exception ends the run but keeps the interrupted
+    episode (path ``"stopped"``) in the results.
+    """
     results: list[EpisodeResult] = []
     spent = compile_tokens()
     for episode in episodes:
+        llm_before = llm_tokens() if llm_tokens is not None else 0
         started = clock()
+        seconds: float | None = None
+        stopped: str | None = None
         try:
             answer, tokens, path = await run(episode)
+            seconds = clock() - started
             success = bool(episode.check())
         except fatal as exc:
-            return Outcome(results, f"{type(exc).__name__}: {exc}")
+            stopped = f"{type(exc).__name__}: {exc}"
+            answer, tokens, path, success = stopped, 0, "stopped", False
         except Exception as exc:  # recorded as a failed episode, never hidden
             answer, tokens, path, success = f"{type(exc).__name__}: {exc}", 0, "error", False
-        seconds = clock() - started
+        if seconds is None:
+            seconds = clock() - started
+        if llm_tokens is not None:
+            tokens = llm_tokens() - llm_before
         total = compile_tokens()
         results.append(
             EpisodeResult(episode.request, answer, tokens, total - spent, seconds, path, success)
         )
         spent = total
+        if stopped is not None:
+            return Outcome(results, stopped)
     return Outcome(results, None)

@@ -18,18 +18,26 @@ What exists, all under `src/agent_jit/adapters/`, `src/agent_jit/eval/` and `ben
 
 - `adapters/appworld.py`: exposes AppWorld's APIs as discrete tools (reads: `show_*`, `search_*`,
   `login`; everything else is treated as a write).
-- `adapters/anthropic.py`: a client restricted to `claude-haiku-5-5` with a hard token budget that
-  stops before the next call once it is spent.
+- `adapters/anthropic.py`: a client restricted to `claude-haiku-5-5`. It refuses a call whose
+  estimated size (about 3 characters per token, plus the largest possible reply) would take the spend
+  past the budget, and tracks usage per token kind because cache reads and writes are priced
+  differently. The estimate is rough, so the budget is a tight guard, not an exact limit.
 - `eval/`: baselines (plain agent, exact-match cache, a lexical semantic cache, a one-shot replay in
   the spirit of LOOP), metrics (net tokens including compile tokens, hit/fallback rate, latency
   percentiles) and an episode harness that scores every episode with the environment's own check.
 - `benchmarks/appworld_eval.py --llm mock` runs all of it on real AppWorld worlds with a mock model
   (plumbing only, it never solves a task).
 
+Caveats that apply to any result from this harness: the success signal agent-jit records with is
+AppWorld's own ground-truth evaluator (an oracle, which a deployment would not have), the baselines
+record runs whether or not they succeeded, the JIT's latency includes that one evaluator call per
+run, and the cost of a run is estimated from list prices, not billed.
+
 Measured so far, with the command that reproduces each:
 
 | What | Result | Command |
 |---|---|---|
+| AppWorld facts: 457 function-calling tools, 256,659 characters of schema, train 90 / dev 57 tasks, scorer accepts the known answer | see the JSON | `python benchmarks/appworld_facts.py` |
 | Three local models (gemma4:e4b, qwen3.5:9b, nemotron-3-nano:4b) on 10 AppWorld train tasks each | 0/30 passed | `python benchmarks/appworld_check1.py --models gemma4:e4b qwen3.5:9b nemotron-3-nano:4b` (inside the AppWorld venv) |
 
 Details and caveats: [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).

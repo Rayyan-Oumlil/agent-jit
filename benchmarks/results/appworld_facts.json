@@ -1,0 +1,86 @@
+{
+ "data_bytes": 169575739,
+ "function_calling_tools_total": 457,
+ "function_calling_file_chars_total": 514789,
+ "function_calling_sent_chars_total": 256659,
+ "per_app": {
+  "amazon": {
+   "tools": 66,
+   "file_chars": 71084,
+   "sent_chars": 35074
+  },
+  "api_docs": {
+   "tools": 4,
+   "file_chars": 2851,
+   "sent_chars": 1311
+  },
+  "file_system": {
+   "tools": 26,
+   "file_chars": 28587,
+   "sent_chars": 15241
+  },
+  "gmail": {
+   "tools": 42,
+   "file_chars": 57474,
+   "sent_chars": 29536
+  },
+  "phone": {
+   "tools": 30,
+   "file_chars": 36693,
+   "sent_chars": 17969
+  },
+  "simple_note": {
+   "tools": 17,
+   "file_chars": 17069,
+   "sent_chars": 8287
+  },
+  "splitwise": {
+   "tools": 65,
+   "file_chars": 76551,
+   "sent_chars": 39243
+  },
+  "spotify": {
+   "tools": 91,
+   "file_chars": 97846,
+   "sent_chars": 48140
+  },
+  "supervisor": {
+   "tools": 6,
+   "file_chars": 3599,
+   "sent_chars": 1773
+  },
+  "todoist": {
+   "tools": 56,
+   "file_chars": 65862,
+   "sent_chars": 32002
+  },
+  "venmo": {
+   "tools": 54,
+   "file_chars": 57173,
+   "sent_chars": 28083
+  }
+ },
+ "splits": {
+  "train": 90,
+  "dev": 57
+ },
+ "task_allowed_apps": {
+  "82e2fac_1": [
+   "api_docs",
+   "supervisor",
+   "amazon",
+   "phone",
+   "file_system",
+   "spotify",
+   "venmo",
+   "gmail",
+   "splitwise",
+   "simple_note",
+   "todoist"
+  ]
+ },
+ "scorer_check": {
+  "nothing_submitted": false,
+  "known_answer_submitted": true
+ }
+}

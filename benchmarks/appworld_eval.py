@@ -46,12 +46,24 @@ from agent_jit.tools import LLMClient, ToolCaller, ToolSpec
 
 MODEL = "claude-haiku-5-5"
 MAX_TURNS = 12
+# Estimated list prices in USD per million tokens for claude-haiku-5-5, prompts up to 100k tokens
+# (platform.claude.com/docs/en/about-claude/pricing, read 2026-11-29). An estimate: the account's
+# real rates may differ, and longer prompts are priced higher.
+PRICE_PER_MTOK = {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01}
 
 
 class MockLLM:
     """Looks up the profile, then completes the task with a wrong answer. Plumbing only."""
 
+    def __init__(self) -> None:
+        self.tokens_used = 0
+
     async def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply:
+        reply = self._reply(messages)
+        self.tokens_used += reply.tokens
+        return reply
+
+    def _reply(self, messages: Sequence[Message]) -> Reply:
         if messages[0].content.startswith("You route"):
             return Reply(json.dumps({"skill": None, "params": {}}), tokens=5)
         calls = [c.name for m in messages for c in m.tool_calls]
@@ -96,7 +108,26 @@ def _clock() -> Callable[[], float]:
     return lambda: real()
 
 
-def make_llm(kind: str, budget: int | None) -> LLMClient:
+def fatal_errors(kind: str) -> tuple[type[Exception], ...]:
+    """Errors that end a paid run: the budget, and API failures that repeating will not fix."""
+    if kind == "mock":
+        return (BudgetExceeded,)
+    import anthropic
+
+    return (
+        BudgetExceeded,
+        anthropic.AuthenticationError,
+        anthropic.PermissionDeniedError,
+        anthropic.BadRequestError,
+        anthropic.RateLimitError,
+    )
+
+
+def estimated_usd(usage: dict[str, int]) -> float:
+    return sum(usage[kind] * price for kind, price in PRICE_PER_MTOK.items()) / 1_000_000
+
+
+def make_llm(kind: str, budget: int | None) -> Any:
     if kind == "mock":
         return MockLLM()
     if budget is None:
@@ -115,7 +146,11 @@ REAL_PERF_COUNTER = (
 
 
 async def run_system(
-    name: str, llm: LLMClient, task_ids: Sequence[str], docs: dict[str, list[dict[str, Any]]]
+    name: str,
+    llm: Any,
+    kind: str,
+    task_ids: Sequence[str],
+    docs: dict[str, list[dict[str, Any]]],
 ) -> dict[str, Any]:
     if name == "jit":
         work = pathlib.Path(tempfile.mkdtemp(prefix="agentjit_"))
@@ -134,28 +169,52 @@ async def run_system(
         }[name]
         runner = baseline_runner(baseline)
     outcome = await run_episodes(
-        episodes(task_ids, docs, name), runner, fatal=(BudgetExceeded,), clock=_clock()
+        episodes(task_ids, docs, name),
+        runner,
+        fatal=fatal_errors(kind),
+        clock=_clock(),
+        llm_tokens=lambda: int(llm.tokens_used),
     )
+    usage = dict(getattr(llm, "usage", {}))
     return {
         "system": name,
         "summary": summarize(outcome.results),
         "cumulative_net_tokens": cumulative_net_tokens(outcome.results),
         "stopped": outcome.stopped,
+        "llm_tokens_used": int(llm.tokens_used),
+        "llm_calls": getattr(llm, "calls", None),
+        "usage_by_kind": usage,
+        "estimated_usd": estimated_usd(usage) if usage else None,
         "episodes": [asdict(r) for r in outcome.results],
     }
 
 
-async def main_async(args: argparse.Namespace) -> dict[str, Any]:
+async def main_async(
+    args: argparse.Namespace, save: Callable[[dict[str, Any]], None]
+) -> dict[str, Any]:
     docs = load_function_docs(pathlib.Path(os.environ["APPWORLD_ROOT"]))
     task_ids = load_task_ids("train")[:: args.stride][: args.tasks]
-    llm = make_llm(args.llm, args.budget_tokens)
-    runs = []
-    for name in args.systems:
-        run = await run_system(name, llm, task_ids, docs)
-        print(name, run["summary"], run["stopped"] or "", flush=True)
-        runs.append(run)
-    meta = {"llm": args.llm, "tasks": task_ids, "budget_tokens": args.budget_tokens}
-    return {"meta": meta, "runs": runs}
+    per_system = args.budget_tokens // len(args.systems) if args.budget_tokens else None
+    meta = {
+        "llm": args.llm,
+        "tasks": task_ids,
+        "budget_tokens_total": args.budget_tokens,
+        "budget_tokens_per_system": per_system,
+        "success_signal": "AppWorld evaluator (oracle) for both scoring and agent-jit recording",
+    }
+    report: dict[str, Any] = {"meta": meta, "runs": []}
+    try:
+        for name in args.systems:
+            llm = make_llm(args.llm, per_system)  # one budget per system, so order is not a factor
+            run = await run_system(name, llm, args.llm, task_ids, docs)
+            print(name, run["summary"], run["estimated_usd"], run["stopped"] or "", flush=True)
+            report["runs"].append(run)
+            save(report)
+    except BaseException as exc:  # keep what was already paid for, then fail loudly
+        report["crashed"] = f"{type(exc).__name__}: {exc}"
+        save(report)
+        raise
+    return report
 
 
 def main() -> None:
@@ -168,10 +227,13 @@ def main() -> None:
     parser.add_argument("--systems", nargs="+", default=["plain", "jit"])
     parser.add_argument("--out", default=str(default_out))
     args = parser.parse_args()
-    report = asyncio.run(main_async(args))
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=1))
+
+    def save(report: dict[str, Any]) -> None:
+        out.write_text(json.dumps(report, indent=1))
+
+    asyncio.run(main_async(args, save))
 
 
 if __name__ == "__main__":

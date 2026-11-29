@@ -68,16 +68,71 @@ class OutOfBudget(Exception):
     pass
 
 
-async def test_fatal_exception_stops_the_run_and_is_reported() -> None:
+async def test_fatal_exception_stops_the_run_and_keeps_the_interrupted_episode() -> None:
+    meter = Meter()
+
     async def runner(episode: Episode) -> tuple[str, int, str]:
         if episode.request == "2":
+            meter.tokens += 25
             raise OutOfBudget("spent")
         return "ok", 1, "agent"
 
     episodes = [Episode(str(i), ToyEnv().registry, lambda: True) for i in range(1, 5)]
-    outcome = await run_episodes(episodes, runner, fatal=(OutOfBudget,))
-    assert [r.request for r in outcome.results] == ["1"]
+    outcome = await run_episodes(episodes, runner, fatal=(OutOfBudget,), llm_tokens=meter.read)
+    assert [r.request for r in outcome.results] == ["1", "2"]
+    assert (outcome.results[1].path, outcome.results[1].tokens) == ("stopped", 25)
     assert outcome.stopped == "OutOfBudget: spent"
+
+
+class Meter:
+    def __init__(self) -> None:
+        self.tokens = 0
+
+    def read(self) -> int:
+        return self.tokens
+
+
+async def test_tokens_come_from_the_llm_meter_even_when_the_episode_fails() -> None:
+    meter = Meter()
+
+    async def runner(episode: Episode) -> tuple[str, int, str]:
+        meter.tokens += 30
+        raise RuntimeError("turn cap")
+
+    outcome = await run_episodes(
+        [Episode("x", ToyEnv().registry, lambda: True)], runner, llm_tokens=meter.read
+    )
+    assert (outcome.results[0].path, outcome.results[0].tokens) == ("error", 30)
+
+
+async def test_meter_overrides_the_runner_reported_tokens() -> None:
+    meter = Meter()
+
+    async def runner(episode: Episode) -> tuple[str, int, str]:
+        meter.tokens += 12
+        return "a", 999, "agent"
+
+    outcome = await run_episodes(
+        [Episode("x", ToyEnv().registry, lambda: True)], runner, llm_tokens=meter.read
+    )
+    assert outcome.results[0].tokens == 12
+
+
+async def test_latency_excludes_the_environment_check() -> None:
+    now = [0.0]
+
+    async def runner(episode: Episode) -> tuple[str, int, str]:
+        now[0] += 2.0
+        return "a", 1, "agent"
+
+    def check() -> bool:
+        now[0] += 50.0
+        return True
+
+    outcome = await run_episodes(
+        [Episode("x", ToyEnv().registry, check)], runner, clock=lambda: now[0]
+    )
+    assert outcome.results[0].seconds == 2.0
 
 
 async def test_plain_vs_jit_over_five_refunds(tmp_path: Path) -> None:
