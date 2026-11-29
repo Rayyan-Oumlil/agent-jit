@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import pathlib
 import tempfile
 from collections import defaultdict
@@ -22,6 +23,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Any
 
+from agent_jit.adapters.anthropic import AnthropicLLM
 from agent_jit.adapters.loop_agent import tool_loop_agent
 from agent_jit.adapters.ollama import OllamaLLM
 from agent_jit.core import AgentJIT
@@ -45,6 +47,7 @@ SYSTEM = (
 )
 SIMILARITY = 0.5
 MAX_TURNS = 8
+HAIKU = "claude-haiku-5-5"
 SYSTEMS = ("plain", "exact", "semantic", "loop", "jit")
 
 
@@ -119,13 +122,30 @@ def by_kind(requests: Sequence[DeskRequest], results: Sequence[EpisodeResult]) -
     return {k: {**v, "paths": dict(v["paths"])} for k, v in table.items()}
 
 
+def make_llm(args: argparse.Namespace) -> LLMClient:
+    if args.llm == "mock":
+        return ScriptedDeskLLM()
+    if args.llm == "ollama":
+        return OllamaLLM(args.model)
+    if args.budget_usd is None:
+        raise SystemExit("--budget-usd (per system) is required with --llm haiku")
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise SystemExit("set ANTHROPIC_API_KEY in the environment (never on the command line)")
+    from anthropic import AsyncAnthropic
+
+    return AnthropicLLM(
+        AsyncAnthropic(api_key=key), HAIKU, 10**9, max_output_tokens=512, budget_usd=args.budget_usd
+    )
+
+
 async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     requests = make_requests(args.per_type, args.seed)
     prefix = "" if args.llm == "mock" else SYSTEM
     report: dict[str, Any] = {
         "meta": {
             "llm": args.llm,
-            "model": args.model if args.llm == "ollama" else "scripted mock policy",
+            "model": {"ollama": args.model, "haiku": HAIKU}.get(args.llm, "scripted mock policy"),
             "per_type": args.per_type,
             "seed": args.seed,
             "similarity_threshold": SIMILARITY,
@@ -135,9 +155,13 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
         "runs": [],
     }
     for name in args.systems:
-        inner: LLMClient = ScriptedDeskLLM() if args.llm == "mock" else OllamaLLM(args.model)
+        inner = make_llm(args)
         run = await run_system(name, inner, prefix, requests)
-        print(name, run["summary"], run["stopped"] or "", flush=True)
+        if isinstance(inner, AnthropicLLM):
+            run["spent_usd_estimate"] = round(inner.spent_usd, 5)
+            run["usage"] = inner.usage
+        spent = run.get("spent_usd_estimate", "")
+        print(name, run["summary"], run["stopped"] or "", spent, flush=True)
         report["runs"].append(run)
         args.save(report)
     return report
@@ -146,7 +170,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> None:
     default_out = pathlib.Path(__file__).parent / "results" / "support_desk_eval.json"
     parser = argparse.ArgumentParser()
-    parser.add_argument("--llm", choices=["mock", "ollama"], default="mock")
+    parser.add_argument("--llm", choices=["mock", "ollama", "haiku"], default="mock")
+    parser.add_argument("--budget-usd", type=float, default=None, help="per system, haiku only")
     parser.add_argument("--model", default="gemma4:e4b")
     parser.add_argument("--per-type", type=int, default=6)
     parser.add_argument("--seed", type=int, default=11)

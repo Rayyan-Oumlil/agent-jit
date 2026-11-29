@@ -28,6 +28,25 @@ Files: `support_desk_mock.json`, `support_desk_gemma4.json`, `support_desk_gemma
 Local-model tokens are the server's counts; Ollama's `prompt_eval_count` excludes a cached prefix,
 so absolute token figures for the local model are approximate. One seed, one model, one run each.
 
+## Haiku 5.5, three seeds
+
+Same workload, plain agent vs agent-jit, `--llm haiku --budget-usd 0.15` per system, seeds 11, 12, 13
+(different request sets and order). Files: `support_desk_haiku_seed{11,12,13}.json`.
+
+| Seed | plain success / tokens | jit success / tokens | jit hit rate | Token change |
+|---|---|---|---|---|
+| 11 | 36/36, 99,231 | 36/36, 84,952 | 22% | -14.4% |
+| 12 | 36/36, 99,168 | 36/36, 79,499 | 28% | -19.8% |
+| 13 | 36/36, 99,357 | 36/36, 67,038 | 53% | -32.5% |
+| mean | 108/108, 99,252 | 108/108, 77,163 | 34% | -22.3% |
+
+Estimated API spend for all six runs: $0.036 (list-price estimate from token usage, not billed).
+Compile cost is 0 tokens (deterministic compiler). Success is identical, 108/108 for both, so on this
+model there is no quality difference to report, only the token difference. Savings vary a lot by
+seed (14% to 33%) because the hit rate depends on how many repeats of each request type a seed
+produces before the skill is compiled; three seeds are enough to show the spread, not to put a
+confidence interval on the mean.
+
 ## What the numbers say
 
 - **Cheap caches are fast and wrong.** The semantic and loop-replay baselines hit on 83% of
@@ -59,4 +78,6 @@ agent. That is deliberate; correctness of writes over hit rate.
 - Mock policy is scripted, so its numbers are an upper bound on the plumbing, not a model result.
 - The success oracle is also agent-jit's recording signal; in production that signal must come from
   something real (user feedback, a validator).
-- Single seed, 36 requests, one local model. No Haiku run on this workload.
+- Local-model rows: single seed, 36 requests. Haiku rows: three seeds, 36 requests each.
+- The workload is built to repeat request shapes; it shows the mechanism works when traffic repeats,
+  not how much real traffic repeats. On AppWorld, where tasks do not repeat, nothing compiled.
