@@ -82,11 +82,12 @@ async def run_episodes(
     run: Runner,
     compile_tokens: Callable[[], int] = lambda: 0,
     fatal: tuple[type[Exception], ...] = (),
+    clock: Callable[[], float] = time.perf_counter,
 ) -> Outcome:
     results: list[EpisodeResult] = []
     spent = compile_tokens()
     for episode in episodes:
-        started = time.perf_counter()
+        started = clock()
         try:
             answer, tokens, path = await run(episode)
             success = bool(episode.check())
@@ -94,7 +95,7 @@ async def run_episodes(
             return Outcome(results, f"{type(exc).__name__}: {exc}")
         except Exception as exc:  # recorded as a failed episode, never hidden
             answer, tokens, path, success = f"{type(exc).__name__}: {exc}", 0, "error", False
-        seconds = time.perf_counter() - started
+        seconds = clock() - started
         total = compile_tokens()
         results.append(
             EpisodeResult(episode.request, answer, tokens, total - spent, seconds, path, success)

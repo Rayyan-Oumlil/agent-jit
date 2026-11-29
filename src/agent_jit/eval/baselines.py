@@ -18,7 +18,6 @@ import re
 from collections.abc import Mapping
 from typing import Any, Protocol
 
-from agent_jit.ir import Message
 from agent_jit.tools import Agent, LLMClient, ToolCaller
 from agent_jit.tracer import RecordingLLM, RecordingTools
 
@@ -42,7 +41,7 @@ class PlainBaseline:
 
     async def run(self, request: str, tools: ToolCaller) -> tuple[str, int, str]:
         before = self._llm.tokens
-        answer = await self._agent(request, self._llm, tools, [Message("user", request)])
+        answer = await self._agent(request, self._llm, tools, ())
         return answer, self._llm.tokens - before, "agent"
 
 

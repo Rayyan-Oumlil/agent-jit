@@ -102,3 +102,11 @@ async def test_plain_vs_jit_over_five_refunds(tmp_path: Path) -> None:
     curve = cumulative_net_tokens(jit_out.results)
     assert [b - a for a, b in zip(curve[2:], curve[3:], strict=False)] == [ROUTE_TOKENS] * 2
     assert curve[-1] < cumulative_net_tokens(plain_out.results)[-1]
+
+
+async def test_clock_is_injectable_for_environments_that_freeze_time() -> None:
+    ticks = iter([10.0, 12.5])
+    outcome = await run_episodes(
+        [Episode("x", ToyEnv().registry, lambda: True)], noop_runner, clock=lambda: next(ticks)
+    )
+    assert outcome.results[0].seconds == 2.5
