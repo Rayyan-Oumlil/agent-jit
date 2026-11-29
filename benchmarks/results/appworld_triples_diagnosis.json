@@ -1,0 +1,28 @@
+{
+ "traces": 14,
+ "successful_traces": 12,
+ "distinct_tool_sequences_among_successful": 11,
+ "groups_with_two_or_more_traces": [
+  {
+   "traces": 2,
+   "steps": 6,
+   "outcome": "refused: spotify__login.password: value is not traceable to the request, an earlier tool output, or a constant seen in at least two traces"
+  }
+ ],
+ "step_counts": [
+  67,
+  25,
+  21,
+  6,
+  6,
+  5,
+  22,
+  17,
+  12,
+  13,
+  13,
+  12,
+  8,
+  11
+ ]
+}

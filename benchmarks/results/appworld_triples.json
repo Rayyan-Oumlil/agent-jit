@@ -1,0 +1,380 @@
+{
+ "meta": {
+  "llm": "haiku",
+  "tasks": [
+   "82e2fac_1",
+   "82e2fac_2",
+   "82e2fac_3",
+   "287e338_1",
+   "287e338_2",
+   "287e338_3",
+   "34d9492_1",
+   "34d9492_2",
+   "34d9492_3",
+   "ccb4494_1",
+   "ccb4494_2",
+   "ccb4494_3",
+   "302c169_1",
+   "302c169_2",
+   "302c169_3"
+  ],
+  "budget_usd_total": 1.0,
+  "budget_usd_per_system": 0.5,
+  "selection": "every 6th train scenario, first N, each with its tasks in order",
+  "success_signal": "AppWorld evaluator (oracle) for both scoring and agent-jit recording"
+ },
+ "runs": [
+  {
+   "system": "plain",
+   "summary": {
+    "episodes": 15,
+    "success_rate": 0.8,
+    "hit_rate": 0.0,
+    "fallback_rate": 0.0,
+    "net_tokens": 1980244,
+    "p50_seconds": 10.846950700004527,
+    "p95_seconds": 42.15531650000048
+   },
+   "cumulative_net_tokens": [
+    269612,
+    445974,
+    569619,
+    688299,
+    807848,
+    929027,
+    1068746,
+    1217162,
+    1353760,
+    1496161,
+    1638598,
+    1782526,
+    1853118,
+    1908912,
+    1980244
+   ],
+   "stopped": null,
+   "llm_tokens_used": 1980244,
+   "llm_calls": 119,
+   "usage_by_kind": {
+    "input": 428049,
+    "output": 55247,
+    "cache_write": 13566,
+    "cache_read": 1483382
+   },
+   "estimated_usd": 0.08695797,
+   "episodes": [
+    {
+     "request": "What is the title of the most-liked song in my Spotify playlists.",
+     "answer": "The most-liked song across your playlists is \"A Love That Never Was\" (song ID 78), with 18 likes. It appears in \"Whiskey & Words: Songs & Poetry\" and \"Intergalactic Anthems: Sci-Fi Songs.\"\n\nI checked every song in your 8 playlists, which covered 57 unique songs. Next highest was \"Silver Lining\" with 15 likes.",
+     "tokens": 269612,
+     "compile_tokens": 0,
+     "seconds": 21.54780689999461,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the title of the least-played song in my Spotify song library.",
+     "answer": "The least-played song in your Spotify library is \"Distant Love\" by Ava Morgan, with 334 plays.\n\nI logged in with your account and checked the play count for all 20 songs in your library. The next lowest were \"In the Silence of Your Absence\" (346 plays) and \"Summer's End\" (356 plays). I marked the task complete with that answer.",
+     "tokens": 176362,
+     "compile_tokens": 0,
+     "seconds": 16.65437290000409,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the title of the most-played song in my Spotify album library.",
+     "answer": "The most-played song in your Spotify album library is \"Wandering the Streets Alone\" from the album \"Echoes of Eternity,\" with 863 plays.\n\nI checked all 17 songs across your 4 saved albums. The runner-up is \"On the Border of Reality\" with 846 plays.",
+     "tokens": 123645,
+     "compile_tokens": 0,
+     "seconds": 7.1532408999992185,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Name the artist most recommended to me on Spotify.",
+     "answer": "The artist most recommended to you on Spotify is Ava Morgan. Across your 21 recommendations, Ava Morgan appears 3 times, more than any other artist. I logged in with your Spotify account to get them.",
+     "tokens": 118680,
+     "compile_tokens": 0,
+     "seconds": 8.54470549999678,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Name the artist least recommended to me on Spotify.",
+     "answer": "The least recommended artist is Evelyn Rose. I pulled 21 recommendations from your Spotify account across two pages, and she appears on only one song, \"Endless Drift\". Several artists appear on just two songs, but none appear only once except her. I've marked the task complete.",
+     "tokens": 119549,
+     "compile_tokens": 0,
+     "seconds": 10.551589599999716,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Name the artist most recommended to me on Spotify.",
+     "answer": "The artist most recommended to you on Spotify is Seraphina Dawn. She appears in 5 of the 28 recommended songs across both pages of results, ahead of Jasper Skye and Isabella Cruz at 4 each. I marked the task complete with that answer.",
+     "tokens": 121179,
+     "compile_tokens": 0,
+     "seconds": 10.145512600000075,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Arrange my \"~/photographs/vacations/\" directory by organizing the photos from three vacations. The files created in February and March of this year correspond to Petra and Budapest, respectively, while the others are from Amsterdam. Move them into sub-directories named after their respective vacation spots, maintaining the original file names.",
+     "answer": "RuntimeError: agent did not finish",
+     "tokens": 139719,
+     "compile_tokens": 0,
+     "seconds": 37.573957900000096,
+     "path": "error",
+     "success": false
+    },
+    {
+     "request": "Arrange my \"~/photographs/vacations/\" directory by organizing the photos from three vacations. The files created in March and April of this year correspond to Rome and Santorini, respectively, while the others are from Berlin. Move them into sub-directories named after their respective vacation spots, maintaining the original file names.",
+     "answer": "RuntimeError: agent did not finish",
+     "tokens": 148416,
+     "compile_tokens": 0,
+     "seconds": 33.39833979999821,
+     "path": "error",
+     "success": false
+    },
+    {
+     "request": "Arrange my \"~/photographs/vacations/\" directory by organizing the photos from three vacations. The files created in January and April of this year correspond to Athens and Seoul, respectively, while the others are from Paris. Move them into sub-directories named after their respective vacation spots, maintaining the original file names.",
+     "answer": "RuntimeError: agent did not finish",
+     "tokens": 136598,
+     "compile_tokens": 0,
+     "seconds": 42.15531650000048,
+     "path": "error",
+     "success": false
+    },
+    {
+     "request": "Like all the songs played so far in my spotify music player queue, including the current one.",
+     "answer": "I liked the six songs that have been played so far in your queue, including the current one:\n\n1. Tangled Lies (ID 55)\n2. Eternal Flame (ID 30)\n3. Cracks in the Facade of Love (ID 242)\n4. Reckless Love (ID 179)\n5. Lonesome Road (ID 111)\n6. Lost in the Labyrinth of Love (ID 322), the current song\n\nThe first attempt to like \"Reckless Love\" failed because I sent the call without its song ID. I retried it with the ID and it succeeded. I then marked the task complete.",
+     "tokens": 142401,
+     "compile_tokens": 0,
+     "seconds": 10.224267400000826,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Like all the songs played so far in my spotify music player queue, including the current one.",
+     "answer": "I liked the six songs that have been played so far in your queue, including the current one:\n\n1. Lost in the Mists of Time (song 2)\n2. Black Diamond (song 91)\n3. Where Echoes Go to Die (song 168)\n4. A Symphony of Fading Hopes (song 137)\n5. Invisible Chains (song 250)\n6. Drowning in a Sea of Sorrow (song 227, the current song)\n\nI made a mistake along the way. My first attempt to like song 250 was sent with missing parameters and failed with an authorization error. I retried it with the correct token and song ID, and it succeeded. Every like call returned \"Song liked,\" and I marked the task complete.",
+     "tokens": 142437,
+     "compile_tokens": 0,
+     "seconds": 9.476493900001515,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Like all the songs played so far in my spotify music player queue, including the current one.",
+     "answer": "I liked the six songs that have been played so far in your queue, including the current one:\n\n1. Shadows in the Twilight (song 225)\n2. Memories Etched in Melancholy (song 14)\n3. Echoes from the Abyss (song 22)\n4. Midnight Whispers (song 226)\n5. Ephemeral Beauty (song 149)\n6. Through the Veil of Tears (song 209), which is the current song\n\nThe first like call for Midnight Whispers failed because I left out its song ID, and I then retried it successfully. I marked the task complete.",
+     "tokens": 143928,
+     "compile_tokens": 0,
+     "seconds": 11.571949600001972,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "I am going on a vacation. Move my go-to-sleep phone alarm to 1 hour later and disable the rest.",
+     "answer": "Your \"Go to sleep\" alarm is now set for 22:30 (10:30 PM), up from 21:30. It still repeats Monday through Friday and is enabled.\n\nI disabled the other alarms that were on: \"Wake Up\" (07:30, weekdays), \"Wake Up\" (08:30, weekends), and \"Pick up Laundry\" (17:30). \"Water Plants,\" \"Weekly Work Standup Meeting,\" and \"Clean the House\" were already off, so I left them alone.\n\nOne note: my first attempt to disable \"Pick up Laundry\" failed because I sent the call without its parameters. The retry succeeded, and the final alarm list confirms it.",
+     "tokens": 70592,
+     "compile_tokens": 0,
+     "seconds": 15.5951686000044,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "I am going on a vacation. Move my wake-up phone alarm to 40 minutes earlier and disable the rest.",
+     "answer": "I moved your Wake Up alarm from 07:30 to 06:50 and disabled the other alarms that were on.\n\n- **Wake Up:** now 06:50, still enabled, repeating every day.\n- **Weekly Work Standup Meeting** (Mondays 12:00): disabled.\n- **Clean the House** (Saturdays 18:30): disabled.\n\nThree alarms were already off (Water Plants, Pick up Laundry, Go to sleep), so I left them as they were.",
+     "tokens": 55794,
+     "compile_tokens": 0,
+     "seconds": 10.846950700004527,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "I am going on a vacation. Move my go-to-sleep phone alarm to 20 minutes later and disable the rest.",
+     "answer": "Your \"Go to sleep\" alarm now goes off at 21:50, 20 minutes later than before, and it stays on for weekdays (Monday to Friday). I turned off the other six alarms: Wake Up (08:00), Wake Up (09:00 weekends), Weekly Work Standup Meeting, Clean the House, Pick up Laundry, and Water Plants. Two of them were already off. I confirmed the final state by reloading the alarm list.",
+     "tokens": 71332,
+     "compile_tokens": 0,
+     "seconds": 10.347729200002505,
+     "path": "agent",
+     "success": true
+    }
+   ]
+  },
+  {
+   "system": "jit",
+   "summary": {
+    "episodes": 15,
+    "success_rate": 0.8,
+    "hit_rate": 0.0,
+    "fallback_rate": 0.0,
+    "net_tokens": 1854299,
+    "p50_seconds": 10.533317800000077,
+    "p95_seconds": 42.88694840000244
+   },
+   "cumulative_net_tokens": [
+    269310,
+    420262,
+    544031,
+    662698,
+    781961,
+    879873,
+    987297,
+    1077828,
+    1217207,
+    1360117,
+    1504225,
+    1648129,
+    1727875,
+    1783590,
+    1854299
+   ],
+   "stopped": null,
+   "llm_tokens_used": 1854299,
+   "llm_calls": 113,
+   "usage_by_kind": {
+    "input": 367610,
+    "output": 48871,
+    "cache_write": 0,
+    "cache_read": 1437818
+   },
+   "estimated_usd": 0.07557467999999999,
+   "episodes": [
+    {
+     "request": "What is the title of the most-liked song in my Spotify playlists.",
+     "answer": "The most-liked song in your Spotify playlists is \"A Love That Never Was,\" with 18 likes. It's in \"Intergalactic Anthems: Sci-Fi Songs\" and \"Whiskey & Words: Songs & Poetry.\" I checked every song across your 8 playlists, and the runner-up is \"A Whisper in the Midnight Air\" with 16 likes.",
+     "tokens": 269310,
+     "compile_tokens": 0,
+     "seconds": 21.879977799995686,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the title of the least-played song in my Spotify song library.",
+     "answer": "The least-played song in your Spotify song library is \"Distant Love\" by Ava Morgan, with 334 plays. I marked the task complete with that answer.\n\nThe song library has 19 songs, not 20 as I said earlier. I checked each one's play count on its song detail page. The next lowest were \"In the Silence of Your Absence\" (346 plays) and \"Summer's End\" (356 plays).",
+     "tokens": 150952,
+     "compile_tokens": 0,
+     "seconds": 13.02006750000146,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "What is the title of the most-played song in my Spotify album library.",
+     "answer": "The most-played song in your album library is \"Wandering the Streets Alone,\" with 863 plays. It's on Felix Blackwood's album \"Echoes of Eternity.\" I checked all 16 songs across your four library albums, and the next highest was \"Lost in the Twilight of Hope\" at 750 plays.",
+     "tokens": 123769,
+     "compile_tokens": 0,
+     "seconds": 7.198831900001096,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Name the artist most recommended to me on Spotify.",
+     "answer": "The artist most recommended to you on Spotify is Ava Morgan. Across the recommendations list, Ava Morgan has three recommended songs, more than any other artist. I checked both pages of results (21 recommendations in total) before answering.",
+     "tokens": 118667,
+     "compile_tokens": 0,
+     "seconds": 8.10978410000098,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Name the artist least recommended to me on Spotify.",
+     "answer": "The least recommended artist is Evelyn Rose. Across both pages of your Spotify recommendations (21 songs total), she appears once, on \"Endless Drift.\" Every other artist appears at least twice.",
+     "tokens": 119263,
+     "compile_tokens": 0,
+     "seconds": 10.24144730000262,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Name the artist most recommended to me on Spotify.",
+     "answer": "The most recommended artist on your Spotify is Seraphina Dawn. She appears on 5 of the 20 recommended songs, more than any other artist. I've marked the task complete with that answer.",
+     "tokens": 97912,
+     "compile_tokens": 0,
+     "seconds": 5.8661977000010666,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Arrange my \"~/photographs/vacations/\" directory by organizing the photos from three vacations. The files created in February and March of this year correspond to Petra and Budapest, respectively, while the others are from Amsterdam. Move them into sub-directories named after their respective vacation spots, maintaining the original file names.",
+     "answer": "",
+     "tokens": 107424,
+     "compile_tokens": 0,
+     "seconds": 30.49910159999854,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Arrange my \"~/photographs/vacations/\" directory by organizing the photos from three vacations. The files created in March and April of this year correspond to Rome and Santorini, respectively, while the others are from Berlin. Move them into sub-directories named after their respective vacation spots, maintaining the original file names.",
+     "answer": "",
+     "tokens": 90531,
+     "compile_tokens": 0,
+     "seconds": 22.133535799999663,
+     "path": "agent",
+     "success": false
+    },
+    {
+     "request": "Arrange my \"~/photographs/vacations/\" directory by organizing the photos from three vacations. The files created in January and April of this year correspond to Athens and Seoul, respectively, while the others are from Paris. Move them into sub-directories named after their respective vacation spots, maintaining the original file names.",
+     "answer": "RuntimeError: agent did not finish",
+     "tokens": 139379,
+     "compile_tokens": 0,
+     "seconds": 42.88694840000244,
+     "path": "error",
+     "success": false
+    },
+    {
+     "request": "Like all the songs played so far in my spotify music player queue, including the current one.",
+     "answer": "I liked the six songs played so far in your queue, including the one currently playing:\n\n1. Tangled Lies (song 55)\n2. Eternal Flame (song 30)\n3. Cracks in the Facade of Love (song 242)\n4. Reckless Love (song 179)\n5. Lonesome Road (song 111)\n6. Lost in the Labyrinth of Love (song 322), the current song\n\nThe songs after position 5 were not liked. The first attempt to like Reckless Love failed because I left out its ID, and the retry succeeded. I marked the task complete.",
+     "tokens": 142910,
+     "compile_tokens": 0,
+     "seconds": 9.971707899996545,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Like all the songs played so far in my spotify music player queue, including the current one.",
+     "answer": "I liked the six songs that have been played so far in your queue, including the current one:\n\n1. Lost in the Mists of Time (ID 2)\n2. Black Diamond (ID 91)\n3. Where Echoes Go to Die (ID 168)\n4. A Symphony of Fading Hopes (ID 137)\n5. Invisible Chains (ID 250)\n6. Drowning in a Sea of Sorrow (ID 227), the current song\n\nMy first attempt at the fourth like failed because I called it without arguments. I redid it with the correct ID and it succeeded. I haven't re-checked the liked-songs list to confirm the final state.",
+     "tokens": 144108,
+     "compile_tokens": 0,
+     "seconds": 10.433783599997696,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "Like all the songs played so far in my spotify music player queue, including the current one.",
+     "answer": "I liked the six songs played so far in your queue, including the one currently playing:\n\n1. Shadows in the Twilight (song 225)\n2. Memories Etched in Melancholy (song 14)\n3. Echoes from the Abyss (song 22)\n4. Midnight Whispers (song 226)\n5. Ephemeral Beauty (song 149)\n6. Through the Veil of Tears (song 209), the current song\n\nMy first attempt to like song 22 failed because I left out its ID. I retried it and it succeeded. I then marked the task complete.",
+     "tokens": 143904,
+     "compile_tokens": 0,
+     "seconds": 10.533317800000077,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "I am going on a vacation. Move my go-to-sleep phone alarm to 1 hour later and disable the rest.",
+     "answer": "Your \"Go to sleep\" alarm is now set to 22:30, up from 21:30, and it is still enabled. It keeps its weekday repeat (Monday to Friday).\n\nI disabled every other alarm:\n- Wake Up (07:30, weekdays)\n- Wake Up (08:30, weekends)\n- Pick up Laundry (17:30)\n\nWater Plants, Weekly Work Standup Meeting and Clean the House were already disabled, so I left them alone.",
+     "tokens": 79746,
+     "compile_tokens": 0,
+     "seconds": 18.268550799999502,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "I am going on a vacation. Move my wake-up phone alarm to 40 minutes earlier and disable the rest.",
+     "answer": "I moved your \"Wake Up\" alarm from 07:30 to 06:50, and disabled every other alarm.\n\n- **Wake Up:** now 06:50, still enabled and repeating every day.\n- **Weekly Work Standup Meeting** (Mondays, 12:00): disabled.\n- **Clean the House** (Saturdays, 18:30): disabled.\n- **Water Plants, Pick up Laundry, Go to sleep:** already disabled, so I left them alone.",
+     "tokens": 55715,
+     "compile_tokens": 0,
+     "seconds": 10.315744100000302,
+     "path": "agent",
+     "success": true
+    },
+    {
+     "request": "I am going on a vacation. Move my go-to-sleep phone alarm to 20 minutes later and disable the rest.",
+     "answer": "Your \"Go to sleep\" alarm moved from 21:30 to 21:50, and every other alarm is now disabled. It stays enabled and keeps its weekday repeats (Monday to Friday).\n\nThe alarms I turned off are Wake Up (08:00), Weekly Work Standup Meeting (11:30), and Water Plants (17:00). The other alarms were already off.\n\nI sent one update call with no parameters by mistake. It returned an authorization error and changed nothing; I then ran the correct update for the Water Plants alarm. The final alarm list confirms the result.",
+     "tokens": 70709,
+     "compile_tokens": 0,
+     "seconds": 12.19940779999888,
+     "path": "agent",
+     "success": true
+    }
+   ]
+  }
+ ]
+}
