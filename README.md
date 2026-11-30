@@ -5,12 +5,12 @@ tasks it repeats, and compiles them into guarded Python code that runs without t
 When a guard fails mid-run, it hands the job back to the agent as already-executed tool history, and
 a journal at the tool boundary stops a write from running twice.
 
-> **Status: milestones 1 to 3 are on `main`; milestone 4 (property and chaos tests, ablations,
-> payback chart, write-up) is in progress.** An end-to-end toy demo works with a mock LLM and no API
-> key. The evaluation harness (AppWorld adapter, baselines, metrics) runs on a mock LLM, a local
-> model and Haiku 5.5. On AppWorld nothing compiled (no savings). On a repeated-request support-desk
-> workload agent-jit used fewer tokens at equal success; every number, its caveats and its command are
-> under "Evaluation" and in [docs/support-desk-results.md](docs/support-desk-results.md).
+> **Status: 0.1.0 (alpha). All four milestones are on `main`: the runtime, safety rules, evaluation
+> harness, property and chaos tests, ablations, a drift workload and a write-up.** An end-to-end toy
+> demo works with a mock LLM and no API key. On AppWorld nothing compiled (no savings). On a
+> repeated-request support-desk workload agent-jit used fewer tokens at equal success; every number,
+> its caveats and its command are under "Evaluation" and in
+> [docs/support-desk-results.md](docs/support-desk-results.md).
 > Design: [docs/PLAN.md](docs/PLAN.md) and
 > [docs/superpowers/specs/2026-11-28-agent-jit-design.md](docs/superpowers/specs/2026-11-28-agent-jit-design.md).
 
@@ -58,7 +58,7 @@ Also: ablations of the safety rules in [docs/ablations.md](docs/ablations.md), a
 ## Try it (no API key)
 
 ```bash
-pip install -e ".[dev]"
+pip install agent-jit        # or, from a checkout: pip install -e ".[dev]"
 python -m agent_jit.demo
 ```
 
