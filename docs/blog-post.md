@@ -1,3 +1,8 @@
+---
+layout: default
+title: I tried to compile an LLM agent into code
+---
+
 # I tried to compile an LLM agent into code. Here is what worked and what didn't.
 
 Many production agents do the same multi-step job over and over: look up an order, check its state,
