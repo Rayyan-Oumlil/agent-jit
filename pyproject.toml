@@ -4,12 +4,24 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-jit"
-version = "0.0.1"
+version = "0.1.0"
 description = "A tracing-JIT runtime for tool-using LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 dependencies = []
+keywords = ["llm", "agents", "jit", "tool-use", "cost-reduction"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Rayyan-Oumlil/agent-jit"
+Issues = "https://github.com/Rayyan-Oumlil/agent-jit/issues"
 
 [project.optional-dependencies]
 dev = [
