@@ -58,7 +58,7 @@ Also: ablations of the safety rules in [docs/ablations.md](docs/ablations.md), a
 ## Try it (no API key)
 
 ```bash
-pip install agent-jit        # or, from a checkout: pip install -e ".[dev]"
+pip install agent-jit-runtime        # (import agent_jit) or, from a checkout: pip install -e ".[dev]"
 python -m agent_jit.demo
 ```
 

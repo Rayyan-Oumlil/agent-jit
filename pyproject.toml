@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agent-jit"
+name = "agent-jit-runtime"
 version = "0.1.0"
 description = "A tracing-JIT runtime for tool-using LLM agents"
 readme = "README.md"
