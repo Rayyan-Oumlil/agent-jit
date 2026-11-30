@@ -52,7 +52,7 @@ Payback chart (Haiku, three seeds; cumulative net tokens, compile cost included,
 Regenerate with `python benchmarks/plot_payback.py`. The curves flatten once skills compile; the
 dollar saving is smaller than this token view suggests (see the results doc).
 
-Also: ablations of the safety rules in [docs/ablations.md](docs/ablations.md), a write-up in
+Also: ablations of the safety rules in [docs/ablations.md](docs/ablations.md), a write-up (also at https://rayyan-oumlil.github.io/agent-jit/blog-post) in
 [docs/blog-post.md](docs/blog-post.md), and details and caveats in
 [docs/week1-appworld-checks.md](docs/week1-appworld-checks.md).
 
