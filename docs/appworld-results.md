@@ -17,7 +17,7 @@ Raw: `appworld_triples.json`. Diagnosis: `python benchmarks/explain_compile.py .
 | API calls | 119 | 113 |
 | Total tokens (all kinds) | 1,980,244 | 1,854,299 |
 | Estimated cost | $0.087 | $0.076 |
-| Failures | 3 x "agent did not finish" (12-turn cap) | 2 wrong answers, 1 x "agent did not finish" |
+| Failures | 3 x "agent did not finish" (12-turn cap) | 2 x finished with an empty answer, 1 x "agent did not finish" |
 
 **Reading it.** agent-jit never compiled anything, so the 6% fewer tokens is not a saving from compiled skills: with
 zero hits both systems ran the same plain agent, and the difference is run-to-run variation of the model (Haiku was

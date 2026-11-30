@@ -2,16 +2,16 @@
 
 Status: approved 2026-11-28.
 
-This document adds to `docs/PLAN.md` (design, prior work, evaluation), `START_HERE.md`
-(definition of done, checkpoints) and `CLAUDE.md` (rules). It settles what they leave open.
+This document adds to `docs/PLAN.md` (design, prior work, evaluation), the original task brief
+(definition of done, checkpoints; no longer in the repo) and `CLAUDE.md` (rules). It settles what they leave open.
 Where they disagree with this document, this document wins once approved.
 
 ## Intent
 
-A strong CV project (owner's goal). Success: a complete, tested v1 with a demo, a safety story
+Success: a complete, tested v1 with a demo, a safety story
 that holds up in an interview, and measured results, whatever they turn out to be.
 
-- **Goals:** the eight items in `START_HERE.md`, including the AppWorld evaluation.
+- **Goals:** the eight items in the original task brief, including the AppWorld evaluation.
 - **Non-goals:** a new agent framework; finding paying users; compiled irreversible actions.
 - **Anti-goals:** a claim without a script behind it; a safety guarantee stronger than the code gives.
 

@@ -148,14 +148,3 @@ benchmark, SpeedRunner baseline.
    small library of deterministic transforms; report coverage vs. precision.
 3. The field moves fast (new papers monthly). Re-check prior work before launch; cite everything.
 4. Scope creep into a full agent framework. Keep it a middleware library (< ~4,000 lines).
-
-## 10. Career framing (only after real numbers exist)
-
-CV bullet template (fill [X] only with measured values):
-"Built agent-jit, an open-source tracing-JIT runtime for LLM agents that compiles recurring
-tool-call traces into guarded Python with mid-run LLM fallback, cutting net tokens by [X]% and
-median latency by [Y]x on [benchmark], compile cost included."
-
-Honest note from the research session: this project is worth building if the benchmark result is
-strong; a modest result makes it "another AI project". OpenProxyAI remains the stronger CV item.
-A later stretch goal is integrating agent-jit into OpenProxyAI as a gateway feature.

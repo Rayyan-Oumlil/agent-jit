@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.11+, standard library only at runtime (sqlite3, asyncio, dataclasses); pytest, pytest-asyncio, Hypothesis, ruff, mypy --strict; hatchling.
 
-**Spec:** `docs/superpowers/specs/2026-11-28-agent-jit-design.md` (also read `docs/PLAN.md`, `START_HERE.md`, `CLAUDE.md`).
+**Spec:** `docs/superpowers/specs/2026-11-28-agent-jit-design.md` (also read `docs/PLAN.md`, `CLAUDE.md`).
 
 This is plan 1 of 3. Plan 2: alignment and branches, schema-hash invalidation, ROI gate, circuit breaker, stats, chaos tests. Plan 3: week-1 AppWorld checks, adapters, baselines, evaluation, docs.
 
