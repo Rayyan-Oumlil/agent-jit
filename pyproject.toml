@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-jit-runtime"
-version = "0.1.0"
+version = "0.1.1"
 description = "A tracing-JIT runtime for tool-using LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -31,6 +31,9 @@ dev = [
   "ruff>=0.6",
   "mypy>=1.11",
 ]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "benchmarks", "docs", "README.md", "LICENSE", "pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_jit"]

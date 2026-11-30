@@ -55,7 +55,7 @@ baseline hit on 83% of the workload and were correct on 22%: "refund order 7867"
 - A real model exposed a routing bug: refund requests were sent to the learned *cancel* skill. The
   fix is a plain-text gate: a skill runs only for a request that, with its parameter values masked,
   matches the wording it was learned from. Paraphrases go to the plain agent on purpose.
-- An independent review of the finished branch found two more ways a compiled write could go to the
+- A review of the finished branch found two more ways a compiled write could go to the
   wrong target (a branch chosen by data while the request named the other intent, and a value bound
   to a list position with nothing identifying the item). Both are now refused, each with a test that
   failed first.

@@ -24,7 +24,7 @@ Read from public pages only; nothing installed, no API spend. Source: the AppWor
   data download size is not stated; Python 3.11+, Apache-2.0 for public code (protected bundles use
   a different license and must not be posted online).
 
-## Check 1: model selection (needs your approval, not run)
+## Check 1: model selection (needs API spend; not run at this point)
 The leaderboard shows strong open and closed models far above the paper's GPT-4o ReAct baseline of
 48.8% (top self-reported entries are above 90%; unverified submissions). Task success should not be
 the bottleneck for a recent model. Running 10 tasks with 2-3 candidate models costs API money:
@@ -70,8 +70,8 @@ What the runs show (read from transcripts and the JSON, not inferred):
   sample (10 tasks per model, one attempt, temperature 0), so it rules out "easy with local models", not every
   local model or prompt.
 
-Implication: the AppWorld credibility run needs a stronger model. That means API spend, which needs your approval with
-model, call count and cost estimate first (see Rules); nothing has been spent.
+Implication: the AppWorld credibility run needs a stronger model. That means API spend, which needs a budget with
+model, call count and cost estimate first (see the design notes); nothing has been spent.
 
 ## Haiku smoke test (2026-11-29, paid, capped)
 Command (AppWorld venv; the key comes from `ANTHROPIC_API_KEY`, never the command line):

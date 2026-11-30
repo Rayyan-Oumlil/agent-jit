@@ -1,5 +1,3 @@
 title: agent-jit
 description: A tracing-JIT runtime for tool-using LLM agents
 theme: jekyll-theme-minimal
-exclude:
-  - superpowers

@@ -1,17 +1,15 @@
 # agent-jit v1 design
 
-Status: approved 2026-11-28.
-
-This document adds to `docs/PLAN.md` (design, prior work, evaluation), the original task brief
-(definition of done, checkpoints; no longer in the repo) and `CLAUDE.md` (rules). It settles what they leave open.
-Where they disagree with this document, this document wins once approved.
+Design decisions for v1. It adds to `docs/PLAN.md` (design, prior work, evaluation) and settles what
+the plan leaves open. Where they disagree, this document wins.
 
 ## Intent
 
 Success: a complete, tested v1 with a demo, a safety story
-that holds up in an interview, and measured results, whatever they turn out to be.
+that holds up under review, and measured results, whatever they turn out to be.
 
-- **Goals:** the eight items in the original task brief, including the AppWorld evaluation.
+- **Goals:** a package, a recorder, an analysis and compiler pipeline, a runtime with fallback and a
+  journal, a router, an evaluation harness (including AppWorld), and property and chaos tests.
 - **Non-goals:** a new agent framework; finding paying users; compiled irreversible actions.
 - **Anti-goals:** a claim without a script behind it; a safety guarantee stronger than the code gives.
 
@@ -19,13 +17,13 @@ that holds up in an interview, and measured results, whatever they turn out to b
 
 | Approach | Trade-off | Decision |
 |---|---|---|
-| A. Full plan | Most credible, highest risk of not finishing | **Chosen by the owner** |
+| A. Full plan | Most credible, highest risk of not finishing | **Chosen** |
 | B. Focused core, own benchmark | About 3 weeks, less convincing benchmark | Rejected (was the recommendation) |
-| C. No new project, improve OpenProxyAI | No new CV item | Rejected |
+| C. Extend an existing gateway project instead | No standalone library | Rejected |
 
 ## Decisions
 
-These fill gaps in the plan. They were approved with this document.
+These fill gaps in the plan.
 
 ### Agent contract
 - The API is async. The wrapped agent is `async agent(request, llm, tools, history) -> str`.
@@ -104,10 +102,7 @@ These fill gaps in the plan. They were approved with this document.
 ## Constraints
 
 - Python 3.11+, ruff, mypy --strict, pytest and Hypothesis, CI on 3.11 and 3.12, Apache-2.0.
-- No API spend without approval of model, call count and estimated cost.
-- Stop after the week-1 checks and report before building the AppWorld adapter.
-- The repository stays private; publishing it, the PyPI package or a blog post needs the
-  owner's go-ahead.
+- API spend is budgeted per run (model, call count, estimated cost) before it happens.
 
 ## Order of work
 

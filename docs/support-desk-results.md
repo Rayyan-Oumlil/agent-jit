@@ -99,7 +99,7 @@ agent. That is deliberate; correctness of writes over hit rate.
 
 ## Review of this branch (what changed after it)
 
-An independent review found two cases where a compiled skill could write the wrong thing, both
+A review of the finished branch found two cases where a compiled skill could write the wrong thing, both
 fixed with a failing test first (`tests/unit/test_review_fixes.py`):
 - A branched skill chosen by data (delivered order -> refund, processing -> cancel) could run the
   refund branch for "Cancel order N". Now refused unless every group was worded alike.

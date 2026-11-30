@@ -1,7 +1,8 @@
 # agent-jit: project plan
 
-Written 2026-11-28 from a research session (papers read in full where marked). Every number in
-this file is a **target**, not a result. Nothing here has been built or measured yet.
+The original plan, written 2026-11-28 from a literature review (papers read in full where marked) and
+kept for the record. Every number in this file is a **target**, not a result; measured results are
+in the [README](../README.md) and [evaluation.md](evaluation.md).
 
 ## 1. What it is
 
@@ -52,7 +53,7 @@ mid-run deoptimization without double side effects, and net savings that include
   request or an earlier tool output). No compiled irreversible steps by default.
 - **Compile to Python source** (inspectable in git, real stack traces), not a JSON interpreter.
 
-## 4. The computer science underneath (learn these; interviews go here)
+## 4. The computer science underneath (background)
 
 - **Tracing JITs** (PyPy, LuaJIT, TraceMonkey): hot-path detection, traces, guards, side exits,
   deoptimization, trace trees (a frequent side exit gets its own compiled branch).
@@ -92,7 +93,7 @@ agent = jit.wrap(my_agent)
 result = await agent.run("Refund order 8821 for the damaged item")
 ```
 
-## 6. Evaluation (this decides whether the project is credible)
+## 6. Evaluation (this decides whether the result is credible)
 
 **Week-1 checks before committing to a benchmark:**
 1. **Model selection.** AppWorld is hard: GPT-4o reached 48.8% task completion on Test-Normal (HAL
