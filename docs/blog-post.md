@@ -62,8 +62,8 @@ baseline hit on 83% of the workload and were correct on 22%: "refund order 7867"
 - No result on a workload I did not build. The desk repeats by design.
 - The success signal agent-jit records with is an oracle (the database check); production needs a
   real one.
-- The guards' protection is measured on a small drift workload with a scripted agent and mock
-  router (12 wrong writes without guards, none with). The list-item identity check has no measured
+- The guards' protection is measured on a small drift workload, with a scripted agent and with
+  Haiku over three seeds (12 wrong writes without guards, none with). The list-item identity check has no measured
   effect; it is covered by property and chaos tests, not by a number.
 - Three seeds, one model family per run. No confidence intervals.
 

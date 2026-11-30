@@ -2,7 +2,7 @@
  "meta": {
   "per_type": 6,
   "seed": 11,
-  "llm": "scripted mock policy"
+  "llm": "mock"
  },
  "rows": [
   {
@@ -14,7 +14,9 @@
    "invalid_handled_correctly": 12,
    "hit_rate": 0.0,
    "fallback_rate": 0.0,
-   "net_tokens": 5760
+   "net_tokens": 5760,
+   "spent_usd_estimate": null,
+   "stopped": null
   },
   {
    "system": "jit",
@@ -25,7 +27,9 @@
    "invalid_handled_correctly": 12,
    "hit_rate": 0.556,
    "fallback_rate": 0.333,
-   "net_tokens": 2800
+   "net_tokens": 2800,
+   "spent_usd_estimate": null,
+   "stopped": null
   },
   {
    "system": "jit",
@@ -36,7 +40,9 @@
    "invalid_handled_correctly": 0,
    "hit_rate": 0.889,
    "fallback_rate": 0.0,
-   "net_tokens": 2080
+   "net_tokens": 2080,
+   "spent_usd_estimate": null,
+   "stopped": null
   }
  ]
 }

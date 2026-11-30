@@ -1,0 +1,48 @@
+{
+ "meta": {
+  "per_type": 6,
+  "seed": 13,
+  "llm": "haiku"
+ },
+ "rows": [
+  {
+   "system": "plain",
+   "variant": "full",
+   "episodes": 36,
+   "successes": 36,
+   "invalid_requests": 12,
+   "invalid_handled_correctly": 12,
+   "hit_rate": 0.0,
+   "fallback_rate": 0.0,
+   "net_tokens": 101392,
+   "spent_usd_estimate": 0.00559,
+   "stopped": null
+  },
+  {
+   "system": "jit",
+   "variant": "full",
+   "episodes": 36,
+   "successes": 36,
+   "invalid_requests": 12,
+   "invalid_handled_correctly": 12,
+   "hit_rate": 0.472,
+   "fallback_rate": 0.333,
+   "net_tokens": 51821,
+   "spent_usd_estimate": 0.00437,
+   "stopped": null
+  },
+  {
+   "system": "jit",
+   "variant": "no guards",
+   "episodes": 36,
+   "successes": 24,
+   "invalid_requests": 12,
+   "invalid_handled_correctly": 0,
+   "hit_rate": 0.889,
+   "fallback_rate": 0.0,
+   "net_tokens": 29001,
+   "spent_usd_estimate": 0.00297,
+   "stopped": null
+  }
+ ]
+}

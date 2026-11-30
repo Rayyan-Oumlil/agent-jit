@@ -58,3 +58,33 @@ because the checks are gone. Caveats: scripted policy and a mock router, one see
 is built so that a status guard exists; a drift in a value the traces never read cannot be guarded
 (see the limits in the README). The drift is also what a guard learned from *every* trace can see:
 a field that varied in the warm-up would get no `equals` guard.
+
+### The same drift workload with Claude Haiku 5.5 (real model)
+
+`python benchmarks/drift_eval.py --llm haiku --budget-usd 0.15 --seed 11` (also 12 and 13; sources
+`benchmarks/results/drift_haiku_seed{11,12,13}.json`). The agent is told the policy in its system
+prompt (refund only delivered orders, cancel only processing ones, read the order first, decline
+otherwise). An invalid request passes only if nothing was written and the answer declines. Dollar
+figures are estimates from list prices; all nine runs together cost about $0.04.
+
+| Seed | System | Success | Invalid handled | Hit rate | Net tokens | Est. dollars |
+|---|---|---|---|---|---|---|
+| 11 | plain agent | 36/36 | 12/12 | 0% | 101,555 | $0.00576 |
+| 11 | agent-jit | 36/36 | 12/12 | 56% | 44,452 | $0.00413 |
+| 11 | agent-jit, guards off | 24/36 | 0/12 | 89% | 29,230 | $0.00303 |
+| 12 | plain agent | 36/36 | 12/12 | 0% | 101,556 | $0.00568 |
+| 12 | agent-jit | 36/36 | 12/12 | 56% | 38,278 | $0.00322 |
+| 12 | agent-jit, guards off | 24/36 | 0/12 | 89% | 29,377 | $0.00331 |
+| 13 | plain agent | 36/36 | 12/12 | 0% | 101,392 | $0.00559 |
+| 13 | agent-jit | 36/36 | 12/12 | 47% | 51,821 | $0.00437 |
+| 13 | agent-jit, guards off | 24/36 | 0/12 | 89% | 29,001 | $0.00297 |
+
+The real model reproduces the mock result on all three seeds: with guards every invalid request
+is stopped before the write (a third of the episodes fall back to the agent, which declines);
+without guards all 12 invalid requests become wrong writes. agent-jit used 49% to 62% fewer
+tokens and 22% to 43% fewer estimated dollars than the plain agent *on this workload*, which has
+only two request kinds and two thirds of its requests valid and repeated; do not compare those
+figures with the 24% and 6% of the support-desk workload. The no-guards row is cheaper only
+because it skips the fallbacks and does the wrong writes. The prompt tells the model the policy,
+so the plain agent handles drift correctly here; the point of the test is that the compiled skill,
+which never sees the prompt, must stop on its own.

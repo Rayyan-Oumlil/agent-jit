@@ -138,9 +138,9 @@ def git_state() -> str:
     return (head or "unknown") + (" (src modified)" if dirty else "")
 
 
-def make_llm(args: argparse.Namespace) -> LLMClient:
+def make_llm(args: argparse.Namespace, careful: bool = False) -> LLMClient:
     if args.llm == "mock":
-        return ScriptedDeskLLM()
+        return ScriptedDeskLLM(careful=careful)
     if args.llm == "ollama":
         return OllamaLLM(args.model)
     if args.budget_usd is None:

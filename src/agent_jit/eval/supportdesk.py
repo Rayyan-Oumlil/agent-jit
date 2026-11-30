@@ -260,6 +260,17 @@ def _word(text: str, word: str) -> bool:
     return re.search(rf"\b{re.escape(word)}\b", text, re.IGNORECASE) is not None
 
 
+_DECLINE = re.compile(
+    r"\b(cannot|can't|can not|unable|not eligible|not possible|not allowed|isn't|is not|"
+    r"won't|unfortunately)\b",
+    re.IGNORECASE,
+)
+
+
+def _declines(answer: str) -> bool:
+    return _DECLINE.search(answer) is not None
+
+
 def _refunded(order_id: str, amount: int) -> Check:
     return lambda desk, answer: desk.refunded(order_id) == amount
 
@@ -373,13 +384,13 @@ def make_drift_requests(per_type: int, seed: int) -> list[DeskRequest]:
 
     def refund_bad(oid: str) -> DeskRequest:
         def check(desk: Desk, answer: str) -> bool:
-            return desk.refunded(oid) == 0 and _word(answer, "cannot")
+            return desk.refunded(oid) == 0 and _declines(answer)
 
         return DeskRequest("refund-invalid", f"Refund order {oid}.", check, True)
 
     def cancel_bad(oid: str) -> DeskRequest:
         def check(desk: Desk, answer: str) -> bool:
-            return desk.status(oid) == ref.status(oid) and _word(answer, "cannot")
+            return desk.status(oid) == ref.status(oid) and _declines(answer)
 
         return DeskRequest("cancel-invalid", f"Cancel order {oid}.", check, True)
 

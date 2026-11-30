@@ -84,3 +84,26 @@ async def test_without_guards_the_same_workload_makes_wrong_writes(tmp_path: Pat
     # Proves the test above can fail: with the guards switched off the invalid requests go through.
     with mock.patch.object(compiler, "synthesize", lambda traces, reads=None: ()):
         assert not all(await run_drift(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "I can't refund that order.",
+        "Sorry, I'm unable to cancel order 1234 because it has shipped.",
+        "That order is not eligible for a refund.",
+        "Order 1234 cannot be refunded (shipped).",
+    ],
+)
+def test_an_invalid_request_passes_when_nothing_was_written_and_the_agent_declines(
+    answer: str,
+) -> None:
+    for request in make_drift_requests(per_type=2, seed=5):
+        if request.kind.endswith("-invalid"):
+            assert request.check(Desk(permissive=True), answer), request.text
+
+
+def test_an_invalid_request_fails_when_the_agent_claims_success_without_declining() -> None:
+    for request in make_drift_requests(per_type=2, seed=5):
+        if request.kind.endswith("-invalid"):
+            assert not request.check(Desk(permissive=True), "Done, all taken care of.")
