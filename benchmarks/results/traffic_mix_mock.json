@@ -1,0 +1,193 @@
+{
+ "meta": {
+  "per_type": 6,
+  "seeds": [
+   11,
+   12,
+   13
+  ],
+  "llm": "scripted mock policy"
+ },
+ "rows": [
+  {
+   "canonical_share": 1.0,
+   "seed": 11,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.333,
+   "fallback_rate": 0.0,
+   "plain_tokens": 5760,
+   "jit_tokens": 4800,
+   "token_change_pct": -16.7
+  },
+  {
+   "canonical_share": 1.0,
+   "seed": 12,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.25,
+   "fallback_rate": 0.083,
+   "plain_tokens": 5760,
+   "jit_tokens": 5200,
+   "token_change_pct": -9.7
+  },
+  {
+   "canonical_share": 1.0,
+   "seed": 13,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.5,
+   "fallback_rate": 0.056,
+   "plain_tokens": 5760,
+   "jit_tokens": 4120,
+   "token_change_pct": -28.5
+  },
+  {
+   "canonical_share": 0.75,
+   "seed": 11,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.194,
+   "fallback_rate": 0.0,
+   "plain_tokens": 5760,
+   "jit_tokens": 5700,
+   "token_change_pct": -1.0
+  },
+  {
+   "canonical_share": 0.75,
+   "seed": 12,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.167,
+   "fallback_rate": 0.083,
+   "plain_tokens": 5760,
+   "jit_tokens": 5740,
+   "token_change_pct": -0.3
+  },
+  {
+   "canonical_share": 0.75,
+   "seed": 13,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.389,
+   "fallback_rate": 0.056,
+   "plain_tokens": 5760,
+   "jit_tokens": 4780,
+   "token_change_pct": -17.0
+  },
+  {
+   "canonical_share": 0.5,
+   "seed": 11,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.25,
+   "fallback_rate": 0.0,
+   "plain_tokens": 5760,
+   "jit_tokens": 5340,
+   "token_change_pct": -7.3
+  },
+  {
+   "canonical_share": 0.5,
+   "seed": 12,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.167,
+   "fallback_rate": 0.056,
+   "plain_tokens": 5760,
+   "jit_tokens": 5800,
+   "token_change_pct": 0.7
+  },
+  {
+   "canonical_share": 0.5,
+   "seed": 13,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.139,
+   "fallback_rate": 0.0,
+   "plain_tokens": 5760,
+   "jit_tokens": 6340,
+   "token_change_pct": 10.1
+  },
+  {
+   "canonical_share": 0.25,
+   "seed": 11,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.167,
+   "fallback_rate": 0.0,
+   "plain_tokens": 5760,
+   "jit_tokens": 5880,
+   "token_change_pct": 2.1
+  },
+  {
+   "canonical_share": 0.25,
+   "seed": 12,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.111,
+   "fallback_rate": 0.083,
+   "plain_tokens": 5760,
+   "jit_tokens": 6100,
+   "token_change_pct": 5.9
+  },
+  {
+   "canonical_share": 0.25,
+   "seed": 13,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.306,
+   "fallback_rate": 0.056,
+   "plain_tokens": 5760,
+   "jit_tokens": 5200,
+   "token_change_pct": -9.7
+  },
+  {
+   "canonical_share": 0.0,
+   "seed": 11,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.25,
+   "fallback_rate": 0.0,
+   "plain_tokens": 5760,
+   "jit_tokens": 5340,
+   "token_change_pct": -7.3
+  },
+  {
+   "canonical_share": 0.0,
+   "seed": 12,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.25,
+   "fallback_rate": 0.083,
+   "plain_tokens": 5760,
+   "jit_tokens": 5200,
+   "token_change_pct": -9.7
+  },
+  {
+   "canonical_share": 0.0,
+   "seed": 13,
+   "plain_success": 36,
+   "jit_success": 36,
+   "episodes": 36,
+   "hit_rate": 0.361,
+   "fallback_rate": 0.056,
+   "plain_tokens": 5760,
+   "jit_tokens": 4780,
+   "token_change_pct": -17.0
+  }
+ ]
+}

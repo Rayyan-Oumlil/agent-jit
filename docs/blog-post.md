@@ -36,6 +36,11 @@ runs), and the one pair that did repeat needed a computed answer that cannot be 
 output. A tool like this only pays off when traffic actually repeats, and I can tell you how well it
 does when it does, not how often that happens in your system.
 
+**When wording stops repeating, the saving is not guaranteed.** I reworded 0 to 100% of the desk's
+requests (mock policy, three seeds). Success stayed 36/36, but the token change against the plain
+agent ranged from about -29% to +10%: requests that match no skill still pay the router call. One
+seed used 10% more tokens than the plain agent.
+
 **The cheap alternatives are wrong, not just worse.** A semantic cache and a replay-the-first-run
 baseline hit on 83% of the workload and were correct on 22%: "refund order 7867" is lexically close to
 "refund order 2688", so they act on the old id.

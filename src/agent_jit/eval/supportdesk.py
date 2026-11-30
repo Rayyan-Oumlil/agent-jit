@@ -210,21 +210,49 @@ class DeskRequest:
     permissive: bool = False
 
 
-_PATTERNS = {
-    "refund": re.compile(r"^Refund order (\d{4})\.$"),
-    "status": re.compile(r"^What is the status of order (\d{4})\?$"),
-    "cancel": re.compile(r"^Cancel order (\d{4})\.$"),
-    "notify": re.compile(r"^Tell (\w+) that order (\d{4}) has shipped\.$"),
-    "email": re.compile(r"^What is the email address of (\w+)\?$"),
-    "count": re.compile(r"^How many orders has (\w+) placed\?$"),
+# Per kind: the canonical wording first, then paraphrases. ``{a}`` and ``{b}`` are the values.
+_TEMPLATES: dict[str, tuple[str, ...]] = {
+    "refund": ("Refund order {a}.", "Please refund order {a}.", "I need order {a} refunded."),
+    "status": (
+        "What is the status of order {a}?",
+        "Where is order {a}?",
+        "Can you tell me the status of order {a}?",
+    ),
+    "cancel": ("Cancel order {a}.", "Please cancel order {a}.", "I want to cancel order {a}."),
+    "notify": (
+        "Tell {a} that order {b} has shipped.",
+        "Let {a} know order {b} has shipped.",
+        "Please tell {a} that order {b} is on its way.",
+    ),
+    "email": (
+        "What is the email address of {a}?",
+        "What email address does {a} use?",
+        "Can you look up the email of {a}?",
+    ),
+    "count": (
+        "How many orders has {a} placed?",
+        "How many orders did {a} place?",
+        "Tell me the number of orders {a} placed.",
+    ),
 }
 
 
+def _pattern(kind: str, template: str) -> re.Pattern[str]:
+    digits = kind in {"refund", "status", "cancel"}
+    parts = re.escape(template).replace(r"\{a\}", r"(\d{4})" if digits else r"(\w+)")
+    parts = parts.replace(r"\{b\}", r"(\d{4})")
+    return re.compile(f"^{parts}$")
+
+
+_PATTERNS = {k: [_pattern(k, t) for t in ts] for k, ts in _TEMPLATES.items()}
+
+
 def classify(text: str) -> tuple[str, tuple[str, ...]] | None:
-    for kind, pattern in _PATTERNS.items():
-        match = pattern.match(text)
-        if match:
-            return kind, match.groups()
+    for kind, patterns in _PATTERNS.items():
+        for pattern in patterns:
+            match = pattern.match(text)
+            if match:
+                return kind, match.groups()
     return None
 
 
@@ -289,6 +317,29 @@ def make_requests(per_type: int, seed: int) -> list[DeskRequest]:
         requests.append(DeskRequest("count", text, _mentions(str(count_of(name)))))
     rng.shuffle(requests)
     return requests
+
+
+def make_mixed_requests(per_type: int, seed: int, canonical_share: float) -> list[DeskRequest]:
+    """The ``make_requests`` workload with some requests reworded.
+
+    Each request keeps its canonical wording with probability ``canonical_share`` and otherwise
+    gets one of the paraphrases; the values and the checks are unchanged. Reworded requests are
+    ones a compiled skill learned from other wording must leave to the plain agent.
+    """
+    if not 0.0 <= canonical_share <= 1.0:
+        raise ValueError("canonical_share must be between 0 and 1")
+    rng = random.Random(f"{seed}-mix")
+    mixed: list[DeskRequest] = []
+    for request in make_requests(per_type, seed):
+        parsed = classify(request.text)
+        if parsed is None or rng.random() < canonical_share:
+            mixed.append(request)
+            continue
+        kind, groups = parsed
+        values = dict(zip("ab", groups, strict=False))
+        text = rng.choice(_TEMPLATES[kind][1:]).format(**values)
+        mixed.append(DeskRequest(request.kind, text, request.check, request.permissive))
+    return mixed
 
 
 def make_drift_requests(per_type: int, seed: int) -> list[DeskRequest]:
