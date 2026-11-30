@@ -1,0 +1,42 @@
+{
+ "meta": {
+  "per_type": 6,
+  "seed": 11,
+  "llm": "scripted mock policy"
+ },
+ "rows": [
+  {
+   "system": "plain",
+   "variant": "full",
+   "episodes": 36,
+   "successes": 36,
+   "invalid_requests": 12,
+   "invalid_handled_correctly": 12,
+   "hit_rate": 0.0,
+   "fallback_rate": 0.0,
+   "net_tokens": 5760
+  },
+  {
+   "system": "jit",
+   "variant": "full",
+   "episodes": 36,
+   "successes": 36,
+   "invalid_requests": 12,
+   "invalid_handled_correctly": 12,
+   "hit_rate": 0.556,
+   "fallback_rate": 0.333,
+   "net_tokens": 2800
+  },
+  {
+   "system": "jit",
+   "variant": "no guards",
+   "episodes": 36,
+   "successes": 24,
+   "invalid_requests": 12,
+   "invalid_handled_correctly": 0,
+   "hit_rate": 0.889,
+   "fallback_rate": 0.0,
+   "net_tokens": 2080
+  }
+ ]
+}

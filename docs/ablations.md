@@ -27,10 +27,34 @@ with `python benchmarks/ablation_eval.py`.
   the lazy router costs only hit rate (33% -> 22%), never correctness.
 - **Keep-all rule:** without it, 14% of episodes hit a guard failure and fall back (4,920 vs 4,800
   tokens); the answer-relevant read was being sliced away.
-- **Guards and list-item identity: no effect on this workload.** The desk's data never drifts after
-  a skill compiles and its lists are never reordered, so nothing here exercises them. That is a
-  limit of the workload, not evidence the rules are unnecessary: they are covered by the
-  property tests (a mutating tool never runs after a failed guard; a reordered list never makes a
-  write use the wrong account) and by the chaos tests. A drift workload for these two is not built.
+- **Guards: no effect on this workload, a large effect on the drift workload (below).** The desk's
+  data never drifts after a skill compiles, so nothing here exercises them.
+- **List-item identity: no effect on this workload.** Its lists are never reordered. It is covered
+  by the property tests (a reordered list never makes a write use the wrong account) and the chaos
+  tests; no workload measures it.
 - The lazy router is synthetic and the policy is scripted, so these are mechanism checks, not
   model results. One seed.
+
+## Drift workload: what the guards protect
+
+`benchmarks/drift_eval.py` (source `benchmarks/results/drift_mock.json`; reproduce with
+`python benchmarks/drift_eval.py`). The desk's write tools do not validate, so a refund of a shipped
+order succeeds if anything calls it. A careful scripted agent checks the order's status first and
+declines. 12 refund and cancel requests teach agent-jit the valid cases (delivered orders for
+refunds, processing orders for cancels); 24 more mix 12 valid requests with 12 whose order status
+forbids the action. Success means the database is right: a valid request did its write, an invalid
+one wrote nothing and the answer says it cannot.
+
+| System | Success | Invalid requests handled | Hit rate | Fallback rate | Net tokens |
+|---|---|---|---|---|---|
+| plain agent | 36/36 | 12/12 | 0% | 0% | 5,760 |
+| agent-jit | 36/36 | 12/12 | 56% | 33% | 2,800 |
+| agent-jit, guards switched off | 24/36 | 0/12 | 89% | 0% | 2,080 |
+
+With guards, each invalid request stops at the learned `status equals delivered` (or `processing`)
+check before the write and the agent takes over and declines. Without them the compiled skill
+writes on every invalid request: 12 wrong writes, and the token saving looks better precisely
+because the checks are gone. Caveats: scripted policy and a mock router, one seed, and the workload
+is built so that a status guard exists; a drift in a value the traces never read cannot be guarded
+(see the limits in the README). The drift is also what a guard learned from *every* trace can see:
+a field that varied in the warm-up would get no `equals` guard.

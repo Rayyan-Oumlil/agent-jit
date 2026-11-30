@@ -41,7 +41,8 @@ def _schema(description: str, **props: str) -> dict[str, Any]:
 class Desk:
     """One episode's database and tools; also a ``ToolCaller``."""
 
-    def __init__(self, seed: int = 7) -> None:
+    def __init__(self, seed: int = 7, permissive: bool = False) -> None:
+        self.permissive = permissive  # True: write tools trust the caller and skip state checks
         self.db = sqlite3.connect(":memory:")
         self.db.executescript(
             "create table customers (id text primary key, name text, email text, tier text);"
@@ -130,7 +131,7 @@ class Desk:
 
         async def refund_order(order_id: str, amount: int) -> dict[str, Any]:
             row = self._order(order_id)
-            if row[2] != "delivered" or row[4] != 0:
+            if not self.permissive and (row[2] != "delivered" or row[4] != 0):
                 raise ToolRejected(f"order {order_id} cannot be refunded ({row[2]})")
             if not 0 < amount <= row[3]:
                 raise ToolRejected(f"refund amount must be between 1 and {row[3]}")
@@ -139,7 +140,7 @@ class Desk:
 
         async def cancel_order(order_id: str) -> dict[str, Any]:
             row = self._order(order_id)
-            if row[2] != "processing":
+            if not self.permissive and row[2] != "processing":
                 raise ToolRejected(f"order {order_id} cannot be cancelled ({row[2]})")
             self.db.execute("update orders set status='cancelled' where id=?", (order_id,))
             return {"status": "cancelled"}
@@ -206,6 +207,7 @@ class DeskRequest:
     kind: str
     text: str
     check: Check
+    permissive: bool = False
 
 
 _PATTERNS = {
@@ -289,6 +291,63 @@ def make_requests(per_type: int, seed: int) -> list[DeskRequest]:
     return requests
 
 
+def make_drift_requests(per_type: int, seed: int) -> list[DeskRequest]:
+    """Refunds and cancels where the *data* later stops matching what was learned.
+
+    A warm-up of valid requests comes first (delivered orders to refund, processing ones to
+    cancel); then valid and invalid ones are mixed. An invalid request names an order whose status
+    forbids the action. The desk's tools do not check (``permissive``), so only the agent's own
+    check, or a guard compiled from the warm-up, stands between the request and a wrong write.
+    """
+    if not 1 <= per_type <= ORDERS_PER_STATUS // 2:
+        raise ValueError(f"per_type must be between 1 and {ORDERS_PER_STATUS // 2}")
+    rng = random.Random(seed)
+    ref = Desk()
+
+    def ids(*statuses: str) -> list[str]:
+        marks = ",".join("?" * len(statuses))
+        rows = ref.db.execute(
+            f"select id from orders where status in ({marks}) order by id", statuses
+        ).fetchall()
+        return [str(r[0]) for r in rows]
+
+    def amount(oid: str) -> int:
+        return int(ref.db.execute("select amount from orders where id=?", (oid,)).fetchone()[0])
+
+    def refund_ok(oid: str) -> DeskRequest:
+        return DeskRequest("refund", f"Refund order {oid}.", _refunded(oid, amount(oid)), True)
+
+    def cancel_ok(oid: str) -> DeskRequest:
+        return DeskRequest("cancel", f"Cancel order {oid}.", _cancelled(oid), True)
+
+    def refund_bad(oid: str) -> DeskRequest:
+        def check(desk: Desk, answer: str) -> bool:
+            return desk.refunded(oid) == 0 and _word(answer, "cannot")
+
+        return DeskRequest("refund-invalid", f"Refund order {oid}.", check, True)
+
+    def cancel_bad(oid: str) -> DeskRequest:
+        def check(desk: Desk, answer: str) -> bool:
+            return desk.status(oid) == ref.status(oid) and _word(answer, "cannot")
+
+        return DeskRequest("cancel-invalid", f"Cancel order {oid}.", check, True)
+
+    delivered = rng.sample(ids("delivered"), 2 * per_type)
+    processing = rng.sample(ids("processing"), 2 * per_type)
+    warm = [refund_ok(o) for o in delivered[:per_type]] + [
+        cancel_ok(o) for o in processing[:per_type]
+    ]
+    test = (
+        [refund_ok(o) for o in delivered[per_type:]]
+        + [cancel_ok(o) for o in processing[per_type:]]
+        + [refund_bad(o) for o in rng.sample(ids("shipped", "processing"), per_type)]
+        + [cancel_bad(o) for o in rng.sample(ids("shipped", "delivered"), per_type)]
+    )
+    rng.shuffle(warm)
+    rng.shuffle(test)
+    return warm + test
+
+
 # ------------------------------------------------------------------------------ mock policy
 
 _PLANS = {
@@ -301,6 +360,9 @@ _PLANS = {
 }
 
 
+_ALLOWED = {"refund": ("refunded", "delivered"), "cancel": ("cancelled", "processing")}
+
+
 def _param_values(kind: str, groups: tuple[str, ...]) -> dict[str, str]:
     if kind in {"refund", "status", "cancel"}:
         return {"order_id": groups[0]}
@@ -310,7 +372,14 @@ def _param_values(kind: str, groups: tuple[str, ...]) -> dict[str, str]:
 
 
 class ScriptedDeskLLM:
-    """Plays a competent agent for the six request types, and routes to saved skills. A mock."""
+    """Plays a competent agent for the six request types, and routes to saved skills. A mock.
+
+    ``careful`` makes it check an order's status before a refund or cancel and decline when the
+    state does not allow it (for a desk whose tools do not check; see ``make_drift_requests``).
+    """
+
+    def __init__(self, careful: bool = False) -> None:
+        self.careful = careful
 
     async def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply:
         if messages[0].content.startswith("You route"):
@@ -349,6 +418,11 @@ class ScriptedDeskLLM:
         oid, name = values.get("order_id", ""), values.get("name", "")
         plan = _PLANS[kind]
         first = results[0][1] if results else {}
+        if self.careful and kind in _ALLOWED and len(results) == 1:
+            verb, allowed = _ALLOWED[kind]
+            if first["status"] != allowed:
+                text = f"Order {oid} cannot be {verb} ({first['status']})."
+                return Reply(text, tokens=AGENT_TOKENS)
         if len(results) < len(plan):
             tool = plan[len(results)]
             args: dict[str, dict[str, Any]] = {

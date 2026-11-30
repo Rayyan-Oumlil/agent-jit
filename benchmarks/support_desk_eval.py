@@ -66,7 +66,7 @@ def make_agent(prefix: str) -> Any:
 
 
 def episode_for(request: DeskRequest) -> Episode:
-    desk = Desk()
+    desk = Desk(permissive=request.permissive)
     return Episode(request.text, desk, lambda answer: request.check(desk, answer))
 
 
